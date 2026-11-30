@@ -5,7 +5,8 @@ const P = (type, f, g, q, on = true) => ({ type, f, g, q, on });
 let CAO_LANG = (() => { try { return localStorage.getItem('cao-lang') === 'en' ? 'en' : 'de'; } catch { return 'de'; } })();
 const T = (d, e) => CAO_LANG === 'en' ? e : d;
 const L = (o, k) => (CAO_LANG === 'en' && o && o.en && o.en[k] != null) ? o.en[k] : o[k];
-const TYPES = { peak: 'Peaking EQ', lowshelf: 'Low Shelving', highshelf: 'High Shelving' };
+const NOGAIN = { highpass: 'HPQ', lowpass: 'LPQ', notch: 'NO' };
+const TYPES = { peak: 'Peaking EQ', lowshelf: 'Low Shelving', highshelf: 'High Shelving', highpass: 'High Pass', lowpass: 'Low Pass', notch: 'Notch' };
 const FS = 48000;
 
 const ZONES = [
@@ -29,7 +30,31 @@ const SLIDER_INFO = {
 };
 
 const PROFILES = [
-  { id: 'tmw4', games: ['mw4', 'dmz', 'bo7'], name: 'Tournament MW4', tag: 'Eigenes', tagColor: '#5fd3c0', short: 'Viel Schritt-Detail, wenig Wumms',
+  { id: 'mw4steps', games: ['mw4', 'dmz', 'warzone'], name: 'MW4 Schritte 10', tag: 'Neueste · Nov 2026', tagColor: '#c9a0ff', short: 'Auf Basis des aktuellen MW4-Spieltons', latest: true,
+    en: { name: 'MW4 Footsteps 10', tag: 'Latest · Nov 2026', short: 'Based on the current MW4 game audio', note: 'Newest profile, built from a live measurement of the current MW4 game audio (multiplayer, Warzone, DMZ). Deep rumble and explosion boom out, footsteps raised in three places: thump (200 Hz), detail (900 Hz) and click & direction (4 kHz). Calmer highs so gunshots aren’t harsh. Tested in Warzone, multiplayer, ranked and DMZ. Smart Volume in Sonar on (0.25).',
+      tips: ['Explosions too loud → point 3 (120 Hz) down, max −3', 'Footsteps too thin → point 4 (200 Hz) up, max +5', 'Gunshots too sharp → point 8 (2.4 kHz) down, max −3', 'Distant footsteps too quiet → point 9 (4 kHz) up, max +4.5', 'Arctis Nova Pro Wireless and INZONE E9: these four are already maxed out (how MrMaik240 plays)', 'Don’t touch points 1, 2, 7 and the Q values. One change per match, 0.5–1 dB at a time.'] },
+    note: 'Neuestes Profil, gebaut aus einer Live-Messung des aktuellen MW4-Spieltons (Multiplayer, Warzone, DMZ). Tiefes Rumpeln und Explosions-Wumms raus, Schritte an drei Stellen rauf: Stampfen (200 Hz), Detail (900 Hz) sowie Klick und Richtung (4 kHz). Ruhigere Höhen, damit Schüsse nicht stechen. Getestet in Warzone, Multiplayer, Ranked und DMZ. Smart-Lautstärke in Sonar an (0,25).',
+    points: [P('highpass',30,0,0.707), P('lowshelf',75,-6,0.7), P('peak',120,-1.5,1.2), P('peak',200,4,1), P('peak',350,-1,1.5), P('peak',550,1.5,2), P('peak',900,3.5,2), P('peak',2400,-1.5,2), P('peak',4000,3.5,1.5), P('highshelf',9000,-2,0.7)],
+    sliders: { bass: -0.5, voice: 1, treble: 1 },
+    tips: ['Explosionen zu laut → Punkt 3 (120 Hz) runter, höchstens −3', 'Schritte zu dünn → Punkt 4 (200 Hz) rauf, höchstens +5', 'Schüsse zu scharf → Punkt 8 (2,4 kHz) runter, höchstens −3', 'Schritte weit weg zu leise → Punkt 9 (4 kHz) rauf, höchstens +4,5', 'Arctis Nova Pro Wireless und INZONE E9: diese vier stehen schon auf Maximum (so spielt MrMaik240)', 'Punkt 1, 2, 7 und die Q-Werte nicht anfassen. Pro Runde nur eine Änderung, je 0,5–1 dB.'],
+    trick: { C: 0.5, F: 0.7, S: 1, R: 1, SUB: 0.5 } },
+  { id: 'told', games: ['bo7'], name: 'Tournament (Original)', tag: 'BO7 · Original', tagColor: '#ffb27a', short: 'Das alte Lieblings-Profil für BO7 und Ranked',
+    en: { short: 'The old favourite profile for BO7 and ranked', note: 'MrMaik240’s original Sonar profile, exactly as it was played in Black Ops 7 and ranked. Lots of mids and highs for footsteps, deep bass cut. Tuned for BO7 – in MW4/Warzone use “MW4 Footsteps 10” instead.',
+      tips: ['Too sharp after long sessions → treble slider to +1', 'Explosions still too loud → bass slider to −4', 'Point 10 (8.5 kHz) fits the INZONE E9 – with other headphones try −4'] },
+    note: 'Das Original-Sonar-Profil von MrMaik240, genau so, wie es in Black Ops 7 und im Ranked gespielt wurde. Viel Mitte und Höhen für Schritte, tiefer Bass gesenkt. Auf BO7 abgestimmt – in MW4/Warzone lieber „MW4 Schritte 10“ nehmen.',
+    points: [P('peak',20,-9,0.5), P('peak',62,4,0.9), P('peak',110,-3,0.9), P('lowshelf',230,-7,0.7), P('peak',330,8,0.7), P('peak',840,-4,0.9), P('peak',1400,5,0.7), P('peak',2400,-7,2.1), P('peak',5000,9,0.7), P('peak',8500,-7,4.3)],
+    sliders: { bass: -3, voice: 4.5, treble: 2 }, hasCorr: true, noGrade: true,
+    tips: ['Nach langen Runden zu scharf → Höhen-Regler auf +1', 'Explosionen noch zu laut → Bass-Regler auf −4', 'Punkt 10 (8,5 kHz) passt zum INZONE E9 – mit anderen Kopfhörern −4 testen'],
+    trick: null },
+  { id: 'gta6', games: ['gta6'], name: 'GTA 6 Demon', tag: 'Empfohlen · MrMaik240', tagColor: '#ff7a1a', short: 'Weniger Bass-Wumms, klare Stimmen und Schritte',
+    en: { tag: 'Recommended · MrMaik240', short: 'Less bass boom, clear voices and footsteps', note: 'MrMaik240’s GTA 6 profile (Nov 2026), based on the official GTA V Sonar preset and retuned: high pass against rumble, less low-mid boom, explosions and engines calmer, voices and footsteps (4 kHz) clearer. In Sonar set game genre to “Other” and Smart Volume to 0.3.',
+      tips: ['Explosions or engines too loud → bass slider to −2', 'Voices too quiet (cutscenes, phone calls) → voice slider to +2', 'Too sharp after long sessions → point 8 (4 kHz) to +2'] },
+    note: 'Das GTA-6-Profil von MrMaik240 (Nov 2026), aufgebaut auf dem offiziellen GTA-V-Preset aus Sonar und neu abgestimmt: High Pass gegen Rumpeln, weniger Dröhnen in den unteren Mitten, Explosionen und Motoren ruhiger, Stimmen und Schritte (4 kHz) klarer. In Sonar als Spiel-Genre „Andere“ wählen und Smart-Lautstärke auf 0,3.',
+    points: [P('highpass',30,0,0.707), P('peak',62,2,1.4), P('peak',125,0.5,1.4), P('peak',250,1.5,1.4), P('peak',500,-2.5,1.4), P('peak',1000,0.5,1.4), P('peak',2000,-0.5,2), P('peak',4000,3,1.4), P('peak',8000,-1.5,2), P('highshelf',14000,-1,0.7)],
+    sliders: { bass: -0.5, voice: 1, treble: 0.5 }, noGrade: true,
+    tips: ['Explosionen oder Motoren zu laut → Bass-Regler auf −2', 'Stimmen zu leise (Zwischensequenzen, Telefonate) → Stimme-Regler auf +2', 'Nach langen Abenden zu scharf → Punkt 8 (4 kHz) auf +2'],
+    trick: null },
+  { id: 'tmw4', games: ['mw4', 'dmz', 'warzone', 'bo7'], name: 'Tournament MW4', tag: 'Eigenes', tagColor: '#5fd3c0', short: 'Viel Schritt-Detail, wenig Wumms',
     en: { tag: 'Own', short: 'Lots of footstep detail, little boom', note: 'Built on Tournament (old), values from Triton, Eclipse and the Rara analysis. For multiplayer and ranked.', variantLabel: 'Test variant “quieter explosions”',
       tips: ['Explosions annoying → try the variant (bass −0.5 / voice +1 / treble +1)', 'Footsteps behind walls too quiet → point 3 (180 Hz) to +7', 'Gunshots too sharp → point 7 (3.2 kHz) to −4'] },
     note: 'Aufbau von Tournament (alt), Werte aus Triton, Eclipse und Rara-Analyse. Für Multiplayer und Ranked.',
@@ -38,21 +63,37 @@ const PROFILES = [
     variant: { label: 'Testvariante „Explosionen leiser“', sliders: { bass: -0.5, voice: 1, treble: 1 } },
     tips: ['Explosionen nerven → Variante testen (Bass −0,5 / Stimme +1 / Höhe +1)', 'Schritte hinter Wänden zu leise → Punkt 3 (180 Hz) auf +7', 'Schüsse zu scharf → Punkt 7 (3,2 kHz) auf −4'],
     trick: { C: 0.4, F: 0.6, S: 1, R: 1, SUB: 0.5 } },
-  { id: 'triton', games: ['mw4', 'dmz', 'bo7'], name: 'MW4 Triton', tag: 'Empfehlung', tagColor: '#ff7a1a', short: 'Ausgewogen für Multiplayer',
-    en: { tag: 'Recommended', short: 'Balanced for multiplayer', note: 'Tuned to the MW4 sound with room echo and muffled walls. Good for long sessions.',
+  { id: 'triton', games: ['mw4', 'dmz', 'warzone', 'bo7'], name: 'MW4 Triton', tag: 'Ausgewogen', tagColor: '#ff7a1a', short: 'Ausgewogen für Multiplayer',
+    en: { tag: 'Balanced', short: 'Balanced for multiplayer', note: 'Tuned to the MW4 sound with room echo and muffled walls. Good for long sessions.',
       tips: ['Enemies behind walls too quiet → point 2 to +6.5', 'Gunshots too sharp → point 5 to −3', 'Everything echoey → point 3 to −4'] },
     note: 'Abgestimmt auf den MW4-Sound mit Raumhall und gedämpften Wänden. Gut für lange Sessions.',
     points: [P('lowshelf',90,-10,0.7), P('peak',170,5.5,1), P('peak',380,-2.5,1), P('peak',2000,1.5,1.2), P('peak',3200,-2,1.5), P('peak',6000,5,1.4), P('highshelf',11000,-2,0.7)],
     sliders: { bass: 0, voice: 0, treble: 0 },
     tips: ['Gegner hinter Wänden zu leise → Punkt 2 auf +6,5', 'Schüsse zu scharf → Punkt 5 auf −3', 'Alles hallig → Punkt 3 auf −4'],
     trick: { C: 0.5, F: 0.7, S: 1, R: 1, SUB: 0.6 } },
-  { id: 'eclipse', games: ['mw4', 'dmz', 'bo7'], name: 'MW4 Eclipse', tag: 'Warzone', tagColor: '#64b5d6', short: 'Schritte stark betont',
-    en: { tag: 'Warzone', short: 'Strongly boosted footsteps', note: 'More boom, very clear footsteps. Better for big maps.', tips: ['Explosions boom too much → point 2 to +3', 'Footsteps too muffled → point 5 to +7'] },
+  { id: 'eclipse', games: ['mw4', 'dmz', 'warzone', 'bo7'], name: 'MW4 Eclipse', tag: 'Große Karten', tagColor: '#64b5d6', short: 'Schritte stark betont',
+    en: { tag: 'Big maps', short: 'Strongly boosted footsteps', note: 'More boom, very clear footsteps. Better for big maps.', tips: ['Explosions boom too much → point 2 to +3', 'Footsteps too muffled → point 5 to +7'] },
     note: 'Mehr Wumms, sehr deutliche Schritte. Eher für große Karten.',
     points: [P('lowshelf',80,-6,0.7), P('peak',180,5,0.9), P('peak',400,-2,1), P('peak',3500,-1.5,1.2), P('peak',6500,5,1.4), P('highshelf',12000,-3,0.7)],
     sliders: { bass: 0, voice: 0, treble: 0 },
     tips: ['Explosionen wummern → Punkt 2 auf +3', 'Schritte zu dumpf → Punkt 5 auf +7'],
     trick: { C: 0.5, F: 0.7, S: 1, R: 1, SUB: 0.6 } },
+  { id: 'ssmw4', games: ['mw4', 'dmz', 'warzone'], name: 'SteelSeries MW4 (offiziell)', tag: 'Offiziell', tagColor: '#9aa1a9', short: 'Original-Preset aus Sonar, zum Vergleich',
+    en: { tag: 'Official', short: 'Original Sonar preset, for comparison', note: 'The official “COD: Modern Warfare 4” preset from SteelSeries Sonar (GG 123.0), unchanged. Strong footsteps, but three narrow peaks at 2–4 kHz can make gunshots sharp.',
+      tips: ['Gunshots too sharp → try “MW4 Hybrid”', 'Explosions too loud → bass slider −3'] },
+    note: 'Das offizielle Preset „COD: Modern Warfare 4“ aus SteelSeries Sonar (GG 123.0), unverändert. Starke Schritte, aber drei schmale Spitzen bei 2–4 kHz können Schüsse stechend machen.',
+    points: [P('highpass',60,0,0.707), P('peak',125,6,2), P('peak',230,6,2), P('peak',450,-2,3), P('peak',1400,3,3), P('peak',2240,5,8), P('peak',2890,6,10), P('peak',4000,3,8), P('peak',8000,6,0.707)],
+    sliders: { bass: 0, voice: 0, treble: 0 },
+    tips: ['Schüsse zu scharf → „MW4 Hybrid“ testen', 'Explosionen zu laut → Bass-Regler −3'],
+    trick: null },
+  { id: 'hybrid', games: ['mw4', 'dmz', 'warzone', 'bo7'], name: 'MW4 Hybrid', tag: 'Vorgänger', tagColor: '#8f86a8', short: 'Schritte vom Offiziellen, ruhige Schüsse wie Tournament',
+    en: { tag: 'Previous', short: 'Footsteps from the official one, calm gunshots like Tournament', note: 'Footstep range (125/230 Hz) and high pass from the official SteelSeries preset, plus Tournament’s calm gunshot area and less boom.',
+      tips: ['Footsteps too weak → point 4 (230 Hz) to +6', 'Too dull → point 9 (8 kHz) to +6', 'Gunshots still sharp → point 8 (3.4 kHz) to −4'] },
+    note: 'Schritt-Bereich (125/230 Hz) und High Pass vom offiziellen SteelSeries-Preset, dazu die ruhigen Schüsse von Tournament und weniger Wumms.',
+    points: [P('highpass',60,0,0.707), P('lowshelf',90,-5,0.7), P('peak',125,4,2), P('peak',230,5,2), P('peak',450,-3,3), P('peak',1400,2,3), P('peak',2890,2,10), P('peak',3400,-3,1.5), P('peak',8000,5,0.707)],
+    sliders: { bass: 0, voice: 0, treble: 0 },
+    tips: ['Schritte zu schwach → Punkt 4 (230 Hz) auf +6', 'Zu dumpf → Punkt 9 (8 kHz) auf +6', 'Schüsse noch scharf → Punkt 8 (3,4 kHz) auf −4'],
+    trick: null },
   { id: 'story', games: ['story'], name: 'Kampagne', tag: 'Story', tagColor: '#9aa1a9', short: 'Voller Klang, mehr Wumms',
     en: { name: 'Campaign', short: 'Full sound, more boom', note: 'For campaign and movies: barely any changes, a bit more bass and sparkle.' },
     note: 'Für Kampagne und Filme: kaum Eingriffe, etwas mehr Bass und Glanz.',
@@ -104,34 +145,41 @@ const PROFILES = [
 
 // Bewertung je Spiel: gleiche Frequenzbereiche, aber andere Ziele und Namen (CoD = Standard)
 const GAME_ZONES = {
+  // MW4, DMZ, Warzone: Bereiche aus der Messung des aktuellen MW4-Spieltons (Nov 2026), Werte absolut statt relativ zu 1 kHz
+  mw4: { bass: { lo: 30, hi: 100, goal: [-10, -4], name: 'Explosionen & Rumpeln', en: 'Explosions & rumble' }, tapp: { lo: 150, hi: 250, goal: [2, 6], name: 'Schritt-Stampfen', en: 'Footstep thump' }, hall: { lo: 700, hi: 1200, goal: [2, 6], name: 'Schritt-Detail', en: 'Footstep detail' }, shot: { lo: 2000, hi: 2800, goal: [-3, 1], name: 'Schuss-Schärfe', en: 'Gunshot harshness' }, detail: { lo: 3500, hi: 5000, goal: [2, 6], name: 'Klick & Richtung', en: 'Click & direction' } },
+  dmz: { bass: { lo: 30, hi: 100, goal: [-10, -4], name: 'Explosionen & Rumpeln', en: 'Explosions & rumble' }, tapp: { lo: 150, hi: 250, goal: [2, 6], name: 'Schritt-Stampfen', en: 'Footstep thump' }, hall: { lo: 700, hi: 1200, goal: [2, 6], name: 'Schritt-Detail', en: 'Footstep detail' }, shot: { lo: 2000, hi: 2800, goal: [-3, 1], name: 'Schuss-Schärfe', en: 'Gunshot harshness' }, detail: { lo: 3500, hi: 5000, goal: [2, 6], name: 'Klick & Richtung', en: 'Click & direction' } },
+  warzone: { bass: { lo: 30, hi: 100, goal: [-10, -4], name: 'Explosionen & Rumpeln', en: 'Explosions & rumble' }, tapp: { lo: 150, hi: 250, goal: [2, 6], name: 'Schritt-Stampfen', en: 'Footstep thump' }, hall: { lo: 700, hi: 1200, goal: [2, 6], name: 'Schritt-Detail', en: 'Footstep detail' }, shot: { lo: 2000, hi: 2800, goal: [-3, 1], name: 'Schuss-Schärfe', en: 'Gunshot harshness' }, detail: { lo: 3500, hi: 5000, goal: [2, 6], name: 'Klick & Richtung', en: 'Click & direction' } },
   bf6:      { bass: { goal: [-12, -6] }, tapp: { goal: [2, 6] }, hall: { goal: [-4, 0] }, shot: { goal: [-4, -1] }, detail: { goal: [2, 6] } },
   wardogs:  { bass: { goal: [-12, -6] }, tapp: { goal: [2, 6] }, hall: { goal: [-4, 0] }, shot: { goal: [-4, -1] }, detail: { goal: [2, 6] } },
   r6:       { bass: { goal: [-12, -6], name: 'Explosionen & Breaches', en: 'Explosions & breaches' }, tapp: { goal: [3, 7] }, hall: { goal: [0, 3], name: 'Schritt-Körper', en: 'Footstep body' }, shot: { goal: [0, 3], name: 'Schritt-Oberfläche', en: 'Footstep surface' }, detail: { goal: [1, 4] } },
   arc:      { bass: { goal: [-9, -4], name: 'Explosionen & ARC', en: 'Explosions & ARC' }, tapp: { goal: [1, 5] }, hall: { goal: [0, 3], name: 'Schritt-Körper', en: 'Footstep body' }, shot: { goal: [-2, 1] }, detail: { goal: [2, 5] } },
   valorant: { bass: { goal: [-10, -5] }, tapp: { goal: [1, 5] }, hall: { goal: [-1, 2], name: 'Mitten', en: 'Mids' }, shot: { goal: [1, 4], name: 'Schritt-Klarheit', en: 'Footstep clarity' }, detail: { goal: [2, 5] } },
+  gta6:     { bass: { goal: [-3, 2] }, tapp: { goal: [-1, 2] }, hall: { goal: [-2, 1] }, shot: { goal: [-2, 1] }, detail: { goal: [1, 4] } },
   story:    { bass: { goal: [0, 3] }, tapp: { goal: [-1, 1] }, hall: { goal: [-2, 0] }, shot: { goal: [-1, 2] }, detail: { goal: [-1, 2] } },
   cs2:      { bass: { goal: [-12, -6], name: 'Granaten & AWP', en: 'Grenades & AWP' }, tapp: { goal: [-1, 3] }, hall: { goal: [-3, 0] }, shot: { goal: [1, 5], name: 'Schritt-Anschlag', en: 'Footstep attack' }, detail: { goal: [1, 5], name: 'Metall-Details', en: 'Metal details' } }
 };
+const ZONES_ABS = ['mw4', 'dmz', 'warzone'];
 const zonesFor = gid => ZONES.map(z => ({ ...z, ...((GAME_ZONES[gid] || {})[z.k] || {}) }));
 const profilesFor = gid => { const own = PROFILES.filter(p => (p.games || []).includes(gid)); return { own, other: PROFILES.filter(p => !own.includes(p)) }; };
 
 
 const DEFAULT_HEADPHONES = [
   { id: 'e9', name: 'Sony INZONE E9', bauart: 'In-Ear', verbindung: 'Kabel', builtIn: true, winLoudness: true,
-    corr: [P('peak',2400,-3,2), P('peak',8500,-7,4.3)], patch: {},
-    vol: 'Leise: herausgenommen und baumelnd soll fast nichts zu hören sein.',
-    note: 'Korrektur aus einer YouTube-Vorlage, nicht gemessen.',
-    en: { vol: 'Quiet: taken out and dangling, you should hear almost nothing.', note: 'Correction from a YouTube template, not measured.' } },
+    corr: [P('peak',2400,-3,2), P('peak',8500,-7,4.3)], patch: { mw4steps: { 2: -3, 3: 5, 7: -3, 8: 4.5 } },
+    vol: 'Eher leise. Test: In-Ears aus den Ohren nehmen und baumeln lassen – dann solltest du kaum noch etwas hören. Zu laut macht müde und überdeckt leise Schritte.',
+    measured: {"name": "Sony INZONE E9", "source": "elrics.squig.link", "filters": [{"type": "peak", "f": 800, "g": 1, "q": 2, "on": true}, {"type": "peak", "f": 2400, "g": -1.7, "q": 1.3, "on": true}, {"type": "peak", "f": 3300, "g": 1.4, "q": 2, "on": true}, {"type": "peak", "f": 4200, "g": 5.6, "q": 1.5, "on": true}, {"type": "peak", "f": 6300, "g": -3.1, "q": 2, "on": true}, {"type": "peak", "f": 7800, "g": 6, "q": 2, "on": true}, {"type": "peak", "f": 9500, "g": -6, "q": 2, "on": true}], "preamp": 0}, useMeasured: false,
+    note: 'Eigene Punkte aus einer YouTube-Vorlage. Neu: echte Messung (squig.link) zum Zuschalten.',
+    en: { vol: 'Rather quiet. Test: take the in-ears out and let them dangle – you should barely hear anything. Too loud tires you out and masks quiet footsteps.', note: 'Own points from a YouTube template. New: real measurement (squig.link) to switch on.' } },
   { id: 'arctis', name: 'SteelSeries Arctis Nova Pro', bauart: 'Over-Ear geschlossen', verbindung: 'Basisstation', builtIn: true, winLoudness: true,
-    corr: [], patch: { tmw4: { 6: -4.5, 7: 4 }, triton: { 4: -3.5 } },
+    corr: [P('peak',9266,-5.2,1.3), P('peak',1478,-2.5,1.17)], patch: { tmw4: { 6: -4.5, 7: 4 }, triton: { 4: -3.5 }, hybrid: { 7: -4.5, 8: 4 }, mw4steps: { 2: -3, 3: 5, 7: -3, 8: 4.5 } },
     vol: 'Headset-Regler um 30.',
     note: 'EQ in der Basisstation bzw. GG-Geräteeinstellungen flach lassen.',
     en: { vol: 'Headset dial around 30.', note: 'Keep the EQ in the base station / GG device settings flat.' } },
   { id: 'omni', name: 'SteelSeries Arctis Nova Pro Omni', bauart: 'Over-Ear geschlossen', verbindung: 'Funk-Dongle', builtIn: true, winLoudness: true,
-    corr: [], patch: {},
+    corr: [], patch: {}, measured: {"name": "SteelSeries Arctis Nova Pro Omni", "source": "igorslab.de", "filters": [{"type": "lowshelf", "f": 75, "g": 1.8, "q": 0.7, "on": true}, {"type": "peak", "f": 200, "g": -2.6, "q": 1.0, "on": true}, {"type": "peak", "f": 480, "g": 2.2, "q": 1.15, "on": true}, {"type": "peak", "f": 3000, "g": -4.0, "q": 1.45, "on": true}, {"type": "peak", "f": 4100, "g": 2.4, "q": 2.4, "on": true}, {"type": "peak", "f": 8000, "g": -5.5, "q": 4.5, "on": true}, {"type": "peak", "f": 10100, "g": -2.8, "q": 3.0, "on": true}], "preamp": -5}, useMeasured: true,
     vol: 'Headset-Regler um 30, dann nach Gehör.',
-    note: 'Neu (Mai 2026) – noch keine eigene Messung. Grob angelehnt geht: unter „Messdaten suchen“ „Arctis Nova Pro Wireless“ übernehmen. EQ in GG / am Headset flach lassen.',
-    en: { vol: 'Headset dial around 30, then by ear.', note: 'New (May 2026) – no own measurement yet. For a rough match: under “Search measurements” pick “Arctis Nova Pro Wireless”. Keep the EQ in GG / on the headset flat.' } }
+    note: 'Messung von igorslab.de (Mai 2026). Der Omni ist bei 6–12 kHz scharf – die Korrektur senkt das ab. EQ in GG / am Headset flach lassen.',
+    en: { vol: 'Headset dial around 30, then by ear.', note: 'Measurement from igorslab.de (May 2026). The Omni is sharp at 6–12 kHz – the correction lowers that. Keep the EQ in GG / on the headset flat.' } }
 ];
 
 const FACTS_EN = [
@@ -157,6 +205,9 @@ const FACTS = [
 function coef(type, f0, g, q) {
   f0 = Math.min(Math.max(f0, 5), FS / 2 - 100); q = Math.max(q || 0.7, 0.05);
   const A = Math.pow(10, g / 40), w = 2 * Math.PI * f0 / FS, c = Math.cos(w), s = Math.sin(w), al = s / (2 * q), sa = 2 * Math.sqrt(A) * al;
+  if (type === 'highpass') return [(1+c)/2, -(1+c), (1+c)/2, 1+al, -2*c, 1-al];
+  if (type === 'lowpass') return [(1-c)/2, 1-c, (1-c)/2, 1+al, -2*c, 1-al];
+  if (type === 'notch') return [1, -2*c, 1, 1+al, -2*c, 1-al];
   if (type === 'lowshelf') return [A*((A+1)-(A-1)*c+sa), 2*A*((A-1)-(A+1)*c), A*((A+1)-(A-1)*c-sa), (A+1)+(A-1)*c+sa, -2*((A-1)+(A+1)*c), (A+1)+(A-1)*c-sa];
   if (type === 'highshelf') return [A*((A+1)+(A-1)*c+sa), -2*A*((A-1)+(A+1)*c), A*((A+1)+(A-1)*c-sa), (A+1)-(A-1)*c+sa, 2*((A-1)-(A+1)*c), (A+1)-(A-1)*c-sa];
   return [1+al*A, -2*c, 1-al*A, 1+al/A, -2*c, 1-al/A];
@@ -179,6 +230,7 @@ function hpCorr(hp, route, slots) {
   if (!hp) return [];
   const useMeas = hp.measured && hp.useMeasured !== false && Array.isArray(hp.measured.filters) && hp.measured.filters.length;
   let c = (useMeas ? hp.measured.filters : hp.corr) || [];
+  if (useMeas) c = c.filter(p => +p.f >= (hp.bauart === 'In-Ear' ? 250 : 60) && +p.f <= 12000 && Math.abs(+p.g) >= 1).map(p => ({ ...p, g: Math.max(-6, Math.min(6, +p.g)) }));
   if (route !== 'apo' && c.length > slots) c = [...c].sort((a, b) => Math.abs(b.g) - Math.abs(a.g)).slice(0, Math.max(0, slots));
   return c;
 }
@@ -198,9 +250,9 @@ function responseFn(points, sliders) {
   const fl = points.filter(p => p.on !== false).concat(sliderPoints(sliders || {})).map(p => coef(p.type, +p.f, +p.g, +p.q));
   return f => fl.reduce((a, k) => a + magDb(k, f), 0);
 }
-function zoneValues(points, sliders) {
-  const r = responseFn(points, sliders), ref = r(1000);
-  return ZONES.map(z => { let s = 0; for (let i = 0; i < 12; i++) s += r(z.lo * Math.pow(z.hi / z.lo, i / 11)) - ref; return s / 12; });
+function zoneValues(points, sliders, gid) {
+  const r = responseFn(points, sliders), ref = ZONES_ABS.includes(gid) ? 0 : r(1000);
+  return (gid ? zonesFor(gid) : ZONES).map(z => { let s = 0; for (let i = 0; i < 12; i++) s += r(z.lo * Math.pow(z.hi / z.lo, i / 11)) - ref; return s / 12; });
 }
 function gradeOf(v, z) {
   const d = v < z.goal[0] ? z.goal[0] - v : v > z.goal[1] ? v - z.goal[1] : 0;
@@ -232,7 +284,7 @@ function apoConfig({ profile, hp, sliders, trick, hesuvi, rk }) {
     lines.push(`Copy: L=${trick.F}*L R=${trick.F}*R C=${trick.C}*C SUB=${sub}*SUB RL=${trick.R}*RL RR=${trick.R}*RR SL=${trick.S}*SL SR=${trick.S}*SR`);
   }
   if (room) SPATIAL.apoLines({ bass, upmix: !!rk.upmix }).forEach(l => lines.push(l));
-  pts.forEach((p, i) => lines.push(`Filter ${i + 1}: ON ${code[p.type] || 'PK'} Fc ${+p.f} Hz Gain ${(+p.g).toFixed(1)} dB Q ${(+p.q).toFixed(2)}`));
+  pts.forEach((p, i) => lines.push(NOGAIN[p.type] ? `Filter ${i + 1}: ON ${NOGAIN[p.type]} Fc ${+p.f} Hz Q ${(+p.q).toFixed(3)}` : `Filter ${i + 1}: ON ${code[p.type] || 'PK'} Fc ${+p.f} Hz Gain ${(+p.g).toFixed(1)} dB Q ${(+p.q).toFixed(2)}`));
   if (!room && trick && hesuvi) lines.push('Include: HeSuVi\\hesuvi.txt');
   return lines.join('\r\n') + '\r\n';
 }
@@ -269,18 +321,26 @@ const LAB_WHAT_EN = {
 };
 function labWhat(p) { return (CAO_LANG === 'en' && LAB_WHAT_EN[p.id] && !p.own) ? LAB_WHAT_EN[p.id] : (p.what || ''); }
 
+// ---------- Gemessener Spielton (relativ, ohne EQ) ----------
+// Aus einer Multiplayer-Aufnahme von MW4 (Nov 2026), Leistungsspektrum, 1/6 Oktave gemittelt, lautester Bereich = 0 dB.
+// Zeigt, wo das Spiel laut ist (links: Explosionen) und wo leise (rechts: Schritt-Details). Gilt auch für DMZ und Warzone.
+const GAME_SPECTRUM = { mw4: [[20,-4.2], [23,-3.5], [27,-3.3], [31,-2.5], [36,-1.9], [41,-1.0], [47,0.0], [55,-1.1], [63,-2.1], [73,-3.5], [84,-4.8], [97,-6.6], [112,-8.2], [130,-9.5], [150,-10.4], [173,-11.0], [200,-12.6], [231,-13.4], [267,-14.0], [308,-14.1], [356,-14.4], [411,-15.3], [474,-15.3], [548,-16.2], [632,-13.9], [730,-17.7], [843,-18.9], [974,-21.0], [1125,-21.8], [1299,-23.2], [1500,-23.6], [1732,-24.3], [2000,-25.9], [2310,-27.2], [2667,-27.9], [3080,-28.7], [3557,-29.8], [4107,-30.7], [4743,-31.5], [5477,-32.2], [6325,-34.1], [7303,-35.4], [8434,-36.8], [9739,-38.5], [11247,-40.6], [12988,-42.1], [14998,-44.1], [17319,-50.8]] };
+GAME_SPECTRUM.dmz = GAME_SPECTRUM.warzone = GAME_SPECTRUM.mw4;
+
 // ---------- Spiele ----------
 // audio: '71' = Spiel liefert echtes 7.1 · 'own' = eigener Raumklang im Spiel · 'stereo' = nur Stereo
 const GAMES = [
   { id: 'mw4', name: 'Call of Duty: MW4', en: { name: 'Call of Duty: MW4' }, audio: '71', plat: ['pc', 'ps', 'xbox'], opt: { file: 's.1.0.cod26.txt', label: 'MW4' } },
   { id: 'dmz', name: 'Call of Duty: MW4 – DMZ', audio: '71', plat: ['pc', 'ps', 'xbox'], opt: { file: 's.1.0.cod26.txt', label: 'MW4' } },
-  { id: 'bo7', name: 'Black Ops 7 / Warzone', audio: '71', plat: ['pc', 'ps', 'xbox'], opt: { file: 's.1.0.cod25.txt1', label: 'BO7 / Warzone' } },
+  { id: 'warzone', name: 'Call of Duty: Warzone', audio: '71', plat: ['pc', 'ps', 'xbox'], opt: { file: 's.1.0.cod26.txt', label: 'MW4 / Warzone' } },
+  { id: 'bo7', name: 'Call of Duty: Black Ops 7', audio: '71', plat: ['pc', 'ps', 'xbox'], opt: { file: 's.1.0.cod25.txt1', label: 'BO7' } },
   { id: 'bf6', name: 'Battlefield 6', audio: 'own', plat: ['pc', 'ps', 'xbox'] },
   { id: 'r6', name: 'Rainbow Six Siege X', audio: 'own', plat: ['pc', 'ps', 'xbox'] },
   { id: 'arc', name: 'ARC Raiders', audio: 'own', plat: ['pc', 'ps', 'xbox'] },
   { id: 'wardogs', name: 'WARDOGS', audio: 'own', plat: ['pc'] },
   { id: 'valorant', name: 'Valorant', audio: 'own', plat: ['pc', 'ps', 'xbox'] },
   { id: 'cs2', name: 'Counter-Strike 2', audio: 'own', plat: ['pc'] },
+  { id: 'gta6', name: 'GTA 6', audio: 'own', plat: ['ps', 'xbox'] },
   { id: 'story', name: 'Story-Spiele / Filme', en: { name: 'Story games / movies' }, audio: 'stereo', plat: ['pc'] }
 ];
 const AUDIO_TYPE = {
@@ -293,7 +353,12 @@ const GAME_FACTS = {
     ['Gleiche Datei wie der Multiplayer', 'DMZ nutzt die Einstellungsdatei von MW4 (s.1.0.cod26.txt). Grafik-Änderungen im Game Optimizer gelten für beide Modi.'],
     ['Ruhiger spielen, mehr hören', 'In DMZ entscheidet oft, wer den anderen zuerst hört. Musik aus, Dialoge lauter (Aufträge und Infos kommen über Sprache).'],
     ['Umgebungs-Sprachchat', 'Gegner in der Nähe hören, was du sagst – keine Pläne oder Positionen laut besprechen.'],
-    ['Sound-Profile', 'Die MW4-Profile passen auch hier. Wem Explosionen in DMZ zu viel sind: Testvariante „Explosionen leiser“.']
+    ['Sound-Profile', 'Das neueste Profil „MW4 Schritte 10“ ist auch in DMZ getestet. Musik aus, Dialoge hier lauter lassen.']
+  ],
+  warzone: [
+    ['Gleiche Datei wie MW4', 'Warzone nutzt die Einstellungsdatei von MW4 (s.1.0.cod26.txt). Grafik-Änderungen im Game Optimizer gelten für MW4, DMZ und Warzone.'],
+    ['Gleicher Sound wie MW4', 'Warzone läuft auf dem MW4-Ton. Darum passt das neueste Profil „MW4 Schritte 10“ – es wurde auch in Warzone getestet.'],
+    ['Erst Warzone, dann Ranked', 'Klingt es in Warzone gut, passt es meist auch im Multiplayer und Ranked – Warzone ist mit großen Karten und vielen Explosionen der härteste Test.']
   ],
   bf6: [
     ['Eigener Kopfhörer-Mix', 'Battlefield 6 mischt selbst für Kopfhörer (Soundsystem „Kopfhörer“). Sonar Spatial Audio und CAO-Raumklang aus lassen.'],
@@ -316,9 +381,9 @@ const GAME_FACTS = {
     ['Sound-Profil', 'Nutzt „BF6 Frontline“ (ähnlicher Militär-Shooter mit Fahrzeugen). Noch nicht eigens für WARDOGS geprüft.']
   ],
   bo7: [
-    ['Eine Datei für BO7 und Warzone', 'Black Ops 7 und Warzone teilen sich die Einstellungsdatei s.1.0.cod25.txt1. Der Game Optimizer ändert also beide.'],
-    ['Spiel mischt in 7.1', 'Wie MW4: Im Spiel 7.1 wählen, dann Raumklang über Sonar Spatial Audio oder CAO-Raumklang.'],
-    ['Sound-Profile', 'Die Sound-Profile sind auf MW4 abgestimmt und hier übernommen – noch nicht eigens für BO7/Warzone geprüft.']
+    ['Eigene Datei', 'Black Ops 7 nutzt die Einstellungsdatei s.1.0.cod25.txt1. Warzone läuft inzwischen über MW4 und hat jetzt einen eigenen Eintrag.'],
+    ['Spiel mischt in 7.1', 'Wie MW4: Im Spiel 7.1 wählen, dann Raumklang über Sonar Spatial Audio oder CAO-Raumklang – oder Stereo ohne Raumklang.'],
+    ['Sound-Profil', '„Tournament (Original)“ ist das alte Lieblings-Profil von MrMaik240, mit dem BO7 und Ranked gespielt wurden. Die MW4-Profile passen hier weniger gut, weil BO7 anders abgemischt ist.']
   ],
   valorant: [
     ['Eigener Raumklang im Spiel', 'Valorant hat eine eigene Raumklang-Berechnung (Einstellungen → Audio → HRTF). Nutze entweder die oder Sonar/CAO-Raumklang – nie beides, sonst verschwimmt die Richtung.'],
@@ -330,6 +395,11 @@ const GAME_FACTS = {
     ['Ausgabe', 'Im Spiel Kopfhörer / Stereo wählen.'],
     ['Sound-Profil', 'Eigenes Profil „CS2 Crisp“: Schritt-Anschlag 1,5–3,5 kHz und Metall-Details rauf, Granaten runter.']
   ],
+  gta6: [
+    ['Plattform', 'GTA 6 gibt es seit 19.11.2026 nur für PS5 und Xbox – eine PC-Version ist noch nicht erschienen.'],
+    ['Raumklang', 'Auf der PS5 soll GTA 6 Sonys 3D-Audio unterstützen, bestätigt ist das nicht überall. 3D-Audio an und aus vergleichen.'],
+    ['Sound-Profil', '„GTA 6 Demon“ von MrMaik240: aus dem GTA-V-Preset von Sonar gebaut, nach Gehör abgestimmt. Weniger Wumms, klarere Stimmen.']
+  ],
   story: [
     ['Nur Stereo', 'Viele Story-Spiele, Videos und Musik liefern nur Stereo. Raumklang kann daraus keine echte Richtung machen.'],
     ['Hochrechnen', 'Auf der Seite Raumklang kannst du Stereo auf 7.1 hochrechnen – klingt räumlicher, nur für Stimmung.']
@@ -340,7 +410,12 @@ const GAME_FACTS_EN = {
     ['Same file as multiplayer', 'DMZ uses the MW4 settings file (s.1.0.cod26.txt). Graphics changes in the Game Optimizer apply to both modes.'],
     ['Play quieter, hear more', 'In DMZ, whoever hears the other first often wins. Music off, dialogue louder (missions and intel come through voice).'],
     ['Proximity chat', 'Nearby enemies hear what you say – don’t discuss plans or positions out loud.'],
-    ['Sound profiles', 'The MW4 profiles fit here too. If explosions are too much in DMZ: test variant “quieter explosions”.']
+    ['Sound profiles', 'The newest profile “MW4 Footsteps 10” was tested in DMZ too. Music off, keep dialogue louder here.']
+  ],
+  warzone: [
+    ['Same file as MW4', 'Warzone uses the MW4 settings file (s.1.0.cod26.txt). Graphics changes in the Game Optimizer apply to MW4, DMZ and Warzone.'],
+    ['Same sound as MW4', 'Warzone runs on the MW4 audio. That’s why the newest profile “MW4 Footsteps 10” fits – it was tested in Warzone too.'],
+    ['Warzone first, then ranked', 'If it sounds good in Warzone, it usually fits multiplayer and ranked too – with big maps and lots of explosions, Warzone is the toughest test.']
   ],
   bf6: [
     ['Own headphone mix', 'Battlefield 6 mixes for headphones itself (sound system “Headphones”). Keep Sonar Spatial Audio and CAO surround off.'],
@@ -363,9 +438,9 @@ const GAME_FACTS_EN = {
     ['Sound profile', 'Uses “BF6 Frontline” (similar military shooter with vehicles). Not yet checked specifically for WARDOGS.']
   ],
   bo7: [
-    ['One file for BO7 and Warzone', 'Black Ops 7 and Warzone share the settings file s.1.0.cod25.txt1, so the Game Optimizer changes both.'],
-    ['The game mixes in 7.1', 'Like MW4: choose 7.1 in game, then surround via Sonar Spatial Audio or CAO surround.'],
-    ['Sound profiles', 'The sound profiles are tuned for MW4 and reused here – not separately checked for BO7/Warzone.']
+    ['Own file', 'Black Ops 7 uses the settings file s.1.0.cod25.txt1. Warzone now runs on MW4 and has its own entry.'],
+    ['The game mixes in 7.1', 'Like MW4: choose 7.1 in game, then surround via Sonar Spatial Audio or CAO surround – or stereo without surround.'],
+    ['Sound profile', '“Tournament (Original)” is MrMaik240’s old favourite profile that BO7 and ranked were played with. The MW4 profiles fit less well here because BO7 is mixed differently.']
   ],
   valorant: [
     ['Own surround in game', 'Valorant has its own surround processing (Settings → Audio → HRTF). Use either that or Sonar/CAO surround – never both, or the direction gets blurry.'],
@@ -376,6 +451,11 @@ const GAME_FACTS_EN = {
     ['Own surround in game', 'CS2 does its own surround processing (audio settings, “Advanced 3D Audio Processing”). Then turn Sonar Spatial Audio and CAO surround off.'],
     ['Output', 'Choose headphones / stereo in game.'],
     ['Sound profile', 'Own profile “CS2 Crisp”: footstep attack 1.5–3.5 kHz and metal details up, grenades down.']
+  ],
+  gta6: [
+    ['Platform', 'GTA 6 has been out since Nov 19, 2026 on PS5 and Xbox only – no PC version yet.'],
+    ['Surround', 'On PS5, GTA 6 is said to support Sony’s 3D Audio, but not every source confirms it. Compare 3D Audio on and off.'],
+    ['Sound profile', '“GTA 6 Demon” by MrMaik240: built from Sonar’s GTA V preset, tuned by ear. Less boom, clearer voices.']
   ],
   story: [
     ['Stereo only', 'Many story games, videos and music only deliver stereo. Surround cannot turn that into real direction.'],

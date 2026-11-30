@@ -13,10 +13,11 @@ const LG10 = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 // Arctis Companion App (SteelSeries) – gleiche Schritte für alle unterstützten Modelle
 const SS_APP = (name, o = {}) => ({ kind: 'app', app: 'Arctis Companion', phoneEq: false, bands: SS10, range: 12,
   where: () => T2('Arctis Companion App (Handy)', 'Arctis Companion app (phone)'),
-  pcSteps: () => [T2('Headset-Dongle einmal an einen PC stecken (geht auch beim Kumpel), SteelSeries GG öffnen.', 'Plug the headset dongle into a PC once (a friend’s works too), open SteelSeries GG.'),
+  pcSteps: () => [T2('Headset-Dongle einmal an einen PC oder Mac stecken (geht auch beim Kumpel), SteelSeries GG öffnen.', 'Plug the headset dongle into a PC or Mac once (a friend’s works too), open SteelSeries GG.'),
     T2(`GG → Engine → ${name} → Reiter „Audio“. Oben rechts „2,4 GHz Drahtlos“ wählen (nicht Bluetooth).`, `GG → Engine → ${name} → “Audio” tab. Top right, pick “2.4 GHz wireless” (not Bluetooth).`),
     T2('Bei „Equalizer Voreinstellungen“ über „…“ eine neue eigene anlegen, z. B. „CAO“ plus Spielname.', 'Under “Equalizer presets”, use “…” to create a new custom one, e.g. “CAO” plus the game name.'),
     T2('Die 10 Punkte stehen schon an der richtigen Stelle (von links: 31 Hz bis 16 kHz) – nur hoch oder runter auf die Werte unten ziehen. Dann unten rechts „Speichern“.', 'The 10 points are already in the right place (from the left: 31 Hz to 16 kHz) – just drag them up or down to the values below. Then “Save” at the bottom right.'),
+    T2('Lässt GG bei deinem Modell Typ, Frequenz und Q pro Punkt einstellen, kannst du auch das volle Profil eintragen (Werte aus CAO für PC oder dem geteilten Sonar-Profil) – dann klingt es genau wie am PC.', 'If GG lets you set type, frequency and Q per point for your model, you can enter the full profile instead (values from CAO for PC or the shared Sonar profile) – then it sounds exactly like on PC.'),
     o.hub ? T2('An der Konsole: GameHub-Lautstärkerad gedrückt halten → Audio-Optionen → Equalizer → deine CAO-Voreinstellung wählen.', 'On console: hold the GameHub volume dial → audio options → equalizer → pick your CAO preset.')
           : T2('Danach das Headset mit der Companion App verbinden – die Voreinstellung wird automatisch übernommen. In der App bei 2,4 GHz deine CAO-Voreinstellung auswählen.', 'Then connect the headset to the Companion app – the preset is imported automatically. In the app, select your CAO preset for 2.4 GHz.')],
   pcNote: () => o.unsure ? T2('Bestätigt für Nova 5, Nova Elite und Nova Pro Omni. Zeigt GG bei deinem Modell keine solche Kurve mit Speichern, nimm in der Companion App die Spiel-Voreinstellung.', 'Confirmed for the Nova 5, Nova Elite and Nova Pro Omni. If GG doesn’t show such a curve with save for your model, pick the game preset in the Companion app.')
@@ -126,15 +127,17 @@ const C_DEVICES = [
 
 // ---------- Konsolen-Einstellungen ----------
 const C_SYSTEM = {
-  ps: own => [
-    own ? { k: 'ps-3d', t: T2('3D-Audio für Kopfhörer aktivieren', 'Enable 3D Audio for Headphones'), v: T2('Aus testen', 'Try off'), p: T2('Einstellungen → Ton → Audioausgabe', 'Settings → Sound → Audio Output'),
+  ps: (own, a) => [
+    a === '71' ? { k: 'ps-3d', t: T2('3D-Audio für Kopfhörer aktivieren', 'Enable 3D Audio for Headphones'), v: T2('Aus', 'Off'), p: T2('Einstellungen → Ton → Audioausgabe', 'Settings → Sound → Audio Output'),
+      w: T2('Call of Duty liefert schon echtes 7.1 – Sonys 3D-Audio rechnet doppelt und macht Schritte und Richtung ungenauer. Getestet mit MW4 (Nov 2026).', 'Call of Duty already outputs true 7.1 – Sony’s 3D Audio processes it twice and blurs footsteps and direction. Tested with MW4 (Nov 2026).') }
+    : own ? { k: 'ps-3d', t: T2('3D-Audio für Kopfhörer aktivieren', 'Enable 3D Audio for Headphones'), v: T2('Aus testen', 'Try off'), p: T2('Einstellungen → Ton → Audioausgabe', 'Settings → Sound → Audio Output'),
       w: T2('Dieses Spiel macht eigenen 3D-Sound. Doppelter Raumklang macht die Richtung oft ungenauer – mit Aus anfangen und vergleichen.', 'This game does its own 3D sound. Double surround often makes direction less precise – start with Off and compare.') }
     : { k: 'ps-3d', t: T2('3D-Audio für Kopfhörer aktivieren', 'Enable 3D Audio for Headphones'), v: T2('An', 'On'), p: T2('Einstellungen → Ton → Audioausgabe', 'Settings → Sound → Audio Output'),
       w: T2('Sonys Raumklang – hilft bei der Richtung. Wenn Richtungen für dich verschwimmen: Aus testen.', 'Sony’s surround – helps with direction. If directions feel blurry to you: try Off.') },
     { k: 'ps-3dp', t: T2('3D-Audio-Profil anpassen', 'Adjust 3D Audio Profile'), v: T2('Profil, das „von außen“ klingt', 'Profile that sounds “outside your head”'), p: T2('Einstellungen → Ton → Audioausgabe', 'Settings → Sound → Audio Output'),
       w: T2('Jeder Kopf ist anders. Alle 5 Profile kurz anhören, das klarste nehmen (oft 2 oder 3).', 'Every head is different. Listen to all 5 profiles briefly, pick the clearest (often 2 or 3).') },
-    { k: 'ps-focus', t: T2('Audio-Fokus', 'Audio Focus'), v: T2('Leise Geräusche verstärken · Mittel', 'Boost Quiet Sounds · Medium'), p: T2('Einstellungen → Ton → Lautstärke → Audio-Fokus', 'Settings → Sound → Volume → Audio Focus'),
-      w: T2('Macht leise Geräusche wie Schritte deutlicher. Alternativ „Hohe Töne verstärken“ testen. Zu stark = Rauschen wird lauter.', 'Makes quiet sounds like footsteps clearer. Alternatively try “Boost High Pitch”. Too strong = more hiss.') },
+    { k: 'ps-focus', t: T2('Audio-Fokus', 'Audio Focus'), v: T2('Leise Geräusche verstärken · Schwach', 'Boost Quiet Sounds · Low'), p: T2('Einstellungen → Ton → Lautstärke → Audio-Fokus', 'Settings → Sound → Volume → Audio Focus'),
+      w: T2('Macht leise Geräusche wie Schritte deutlicher. Mit „Schwach“ anfangen – stärker nur, wenn Schritte noch fehlen. Zu stark = Explosionen und Rauschen werden auch lauter.', 'Makes quiet sounds like footsteps clearer. Start with “Low” – go higher only if footsteps are still missing. Too strong = explosions and hiss get louder too.') },
     { k: 'ps-out', t: T2('Ausgabe an Kopfhörer', 'Output to Headphones'), v: T2('Alle Töne', 'All Audio'), p: T2('Einstellungen → Ton → Audioausgabe', 'Settings → Sound → Audio Output'), w: '' },
     { k: 'ps-mono', t: T2('Mono-Audio für Kopfhörer', 'Mono Audio for Headphones'), v: T2('Aus', 'Off'), p: T2('Einstellungen → Ton → Audioausgabe', 'Settings → Sound → Audio Output'), w: T2('Mono nimmt dir die Richtung.', 'Mono removes direction.') },
     { k: 'ps-vol', t: T2('Lautstärke Kopfhörer', 'Headphone volume'), v: '70–80 %', p: T2('Kontrollzentrum → Ton', 'Control Center → Sound'), w: T2('Laut genug für Schritte, ohne dass Explosionen wehtun.', 'Loud enough for footsteps without explosions hurting.') }

@@ -1,5 +1,5 @@
 /* © 2026 MrMaik240 – CAO (Competitive Audio Optimizer). Alle Rechte vorbehalten / All rights reserved. Keine Nutzung für KI-Training / No AI training. Siehe LICENSE. */
-/* Spiel-Einstellungen für CAO (PC) und CAO Konsole – Stand Oktober 2026.
+/* Spiel-Einstellungen für CAO (PC) und CAO Konsole – Stand November 2026.
    GAME_AUDIO[id](ctx): Audio-Einstellungen im Spiel. ctx = { pc: true|false, output: '71'|'stereo' }
    GAME_GFX[id](): Grafik-Liste für Konsole (Gruppen mit Punkten).
    Quellen: Dexerto, KeenGamer, WASD Life, ProSettings, Embody, Gaming Route (siehe Über CAO / Info). */
@@ -10,10 +10,11 @@ const CONSOLE_TV = () => ({ grp: T('Konsole & Fernseher', 'Console & TV'), items
 
 const COD_AUDIO = (ctx, dmz) => [
   _a('g-mix', T('Audio-Mix', 'Audio mix'), T('Kopfhörer', 'Headphones'), dmz ? T('Für Kopfhörer abgestimmt. In DMZ kannst du auch „Heimkino“ testen – nimm, womit du Richtung am besten hörst.', 'Tuned for headphones. In DMZ you can also try “Home Theater” – use whichever gives you direction best.') : T('Für Kopfhörer abgestimmt – Schritte und Richtung am klarsten.', 'Tuned for headphones – clearest footsteps and direction.')),
-  _a('g-out', T('Lautsprecher-Ausgabe', 'Speaker output'), ctx.pc && ctx.output === '71' ? '7.1 Surround' : 'Stereo', ctx.pc ? '' : T('Den Raumklang macht die Konsole (3D-Audio / Windows Sonic).', 'The console does the surround (3D Audio / Windows Sonic).')),
+  _a('g-out', T('Lautsprecher-Ausgabe', 'Speaker output'), ctx.pc && ctx.output === '71' ? '7.1 Surround' : 'Stereo', ctx.pc ? '' : T('Stereo reicht – Richtung und Schritte holen EQ und Audio-Fokus der Konsole heraus.', 'Stereo is enough – EQ and the console’s audio focus bring out direction and footsteps.')),
   _a('g-tin', T('Tinnitus-Geräusch reduzieren', 'Reduce tinnitus sound'), T('An', 'On'), T('Nimmt das Piepen nach Explosionen weg.', 'Removes the ringing after explosions.')),
+  _a('g-vol', T('Gesamt- und Effekt-Lautstärke', 'Master and effects volume'), '100 / 100', ctx.pc ? T('Lauter oder leiser stellst du am Headset, in Windows oder Sonar – nicht im Spiel.', 'Turn it up or down on the headset, in Windows or Sonar – not in the game.') : T('Lauter oder leiser stellst du am Headset oder an der Konsole – nicht im Spiel.', 'Turn it up or down on the headset or the console – not in the game.')),
   _a('g-music', T('Gameplay- und Film-Musik', 'Gameplay and cinematic music'), '0', T('Musik überdeckt Schritte.', 'Music masks footsteps.')),
-  _a('g-dlg', T('Dialog-Lautstärke', 'Dialogue volume'), dmz ? '80–90' : '30', dmz ? T('In DMZ wichtig: Aufträge und Infos laufen über Sprache.', 'Important in DMZ: missions and intel come through voice.') : T('Ansagen leiser, Schritte bleiben vorne.', 'Callouts quieter, footsteps stay in front.')),
+  _a('g-dlg', T('Dialog-Lautstärke', 'Dialogue volume'), dmz ? '80–90' : '10', dmz ? T('In DMZ wichtig: Aufträge und Infos laufen über Sprache.', 'Important in DMZ: missions and intel come through voice.') : T('Ansagen leise, Schritte bleiben vorne (10–30 nach Geschmack).', 'Callouts quiet, footsteps stay in front (10–30 to taste).')),
   _a('g-mono', T('Mono-Audio', 'Mono audio'), T('Aus', 'Off'), T('Mono nimmt dir die Richtung.', 'Mono removes direction.')),
   _a('g-asym', T('Asymmetrischer Hörausgleich', 'Asymmetric hearing compensation'), T('Aus', 'Off'), T('Eine Hörhilfe – sonst verbiegt sie den Klang.', 'A hearing aid feature – otherwise it bends the sound.')),
   ...(dmz ? [_a('g-prox', T('Umgebungs-Sprachchat', 'Proximity chat'), T('An – aber aufpassen', 'On – but careful'), T('Gegner in der Nähe hören, was du sagst. Keine Pläne oder Positionen laut besprechen.', 'Nearby enemies hear what you say. Don’t discuss plans or positions out loud.'))] : [])
@@ -31,6 +32,7 @@ const COD_GFX = () => [CONSOLE_TV(), { grp: T('Im Spiel – Grafik & Ansicht', '
 const GAME_AUDIO = {
   mw4: ctx => COD_AUDIO(ctx, false),
   dmz: ctx => COD_AUDIO(ctx, true),
+  warzone: ctx => COD_AUDIO(ctx, false),
   bo7: ctx => COD_AUDIO(ctx, false),
   bf6: ctx => [
     _a('g-sys', T('Soundsystem', 'Sound system'), T('Kopfhörer', 'Headphones'), T('Das Spiel mischt selbst für Kopfhörer – zusätzlicher Raumklang aus.', 'The game mixes for headphones itself – extra surround off.')),
@@ -79,11 +81,20 @@ const GAME_AUDIO = {
     _a('g-persp', T('Perspektivenkorrektur', 'Perspective correction'), T('Ja', 'Yes'), T('Geräusche passen genauer zur Blickrichtung.', 'Sounds match your view direction more precisely.')),
     _a('g-music', T('Musik', 'Music'), T('Niedrig', 'Low'), '')
   ],
+  gta6: ctx => [
+    _a('g-tin', T('Tinnitus-Reduktion', 'Tinnitus reduction'), T('An', 'On'), T('Kein lautes Pfeifen nach Explosionen.', 'No loud ringing after explosions.')),
+    _a('g-mono', T('Mono-Audio', 'Mono audio'), T('Aus', 'Off'), T('Mono nimmt dir die Richtung.', 'Mono removes direction.')),
+    _a('g-pad', T('Controller-Lautsprecher', 'Controller speaker'), T('Aus', 'Off'), T('Sonst kommen Geräusche aus dem Controller statt aus dem Headset.', 'Otherwise sounds come from the controller instead of the headset.')),
+    _a('g-dlg', T('Dialog-Lautstärke', 'Dialogue volume'), T('Hoch', 'High'), T('Stimmen bleiben über Musik und Verkehr verständlich.', 'Voices stay clear over music and traffic.')),
+    _a('g-music', T('Musik-Lautstärke', 'Music volume'), T('Nach Geschmack', 'To taste'), ''),
+    _a('g-lic', T('Lizenzierte Musik stummschalten', 'Mute licensed music'), T('An beim Streamen', 'On when streaming'), T('Schaltet Radio-Songs stumm – schützt vor Urheberrechts-Treffern auf Twitch und YouTube.', 'Mutes radio songs – protects against copyright strikes on Twitch and YouTube.'))
+  ],
   story: ctx => []
 };
 
 const GAME_GFX = {
-  mw4: COD_GFX, dmz: COD_GFX, bo7: COD_GFX,
+  mw4: COD_GFX, dmz: COD_GFX, warzone: COD_GFX, bo7: COD_GFX,
+  gta6: () => [CONSOLE_TV()],
   bf6: () => [CONSOLE_TV(), { grp: T('Im Spiel – Grafik & Kamera', 'In game – graphics & camera'), items: [
     _a('v-perf', T('Leistungs-Voreinstellung', 'Performance preset'), T('Leistung', 'Performance'), T('Mehr Bilder pro Sekunde.', 'More frames per second.')),
     _a('v-fov', T('Sichtfeld (FOV)', 'Field of view (FOV)'), '105', T('Guter Startwert zwischen 100 und 110.', 'Good starting point between 100 and 110.')),

@@ -2,13 +2,14 @@
 /* CAO Konsole – Handy-App für PS5- und Xbox-Spieler ohne PC */
 (function () {
 'use strict';
-const VERSION = '1.2.1';
+const VERSION = '1.2.3';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const val = x => typeof x === 'function' ? x() : x;
 const KEY = 'cao-konsole-v1';
-let st = { tab: 'start', game: 'mw4', plat: 'ps', dev: 'nova-pro-w', prof: 'tmw4', variant: false, done: {} };
+let st = { tab: 'start', game: 'mw4', plat: 'ps', dev: 'nova-pro-w', prof: 'mw4steps', variant: false, done: {} };
 try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+if (!st.seen122) { st.seen122 = true; if (['mw4', 'dmz', 'warzone'].includes(st.game)) { st.prof = 'mw4steps'; st.variant = false; } }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 function toast(m, ms = 3000) { const t = $('#toast'); t.innerHTML = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); }
 
@@ -75,12 +76,16 @@ function curveHtml(bands, range) {
   const gl = [range, range / 2, 0, -range / 2, -range].map(g => `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="#2a2e35" ${g === 0 ? 'stroke-width="1.2"' : ''}/><text x="${L - 4}" y="${y(g) + 3}" text-anchor="end" font-size="8" fill="#7d848d">${g > 0 ? '+' : ''}${g}</text>`).join('');
   const xl = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].map(f => `<text x="${x(f)}" y="${H - 6}" text-anchor="middle" font-size="8" fill="#7d848d">${f >= 1000 ? f / 1000 + 'k' : f}</text>`).join('');
   const dots = pts.map(([px, py, g], i) => `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.2" fill="${cols[i % 10]}"/><text x="${px.toFixed(1)}" y="${(py + (g >= 0 ? -8 : 14)).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">${g > 0 ? '+' : ''}${g}</text>`).join('');
-  return `<svg class="curve" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:#15181c;border-radius:10px;margin:8px 0" role="img" aria-label="EQ">${gl}${xl}<path d="${d}" fill="none" stroke="#d6dae0" stroke-width="1.5"/>${dots}</svg>`;
+  // Gemessener Spiel-Sound (lila Fläche) – zum Vergleich, abschaltbar
+  const spec = st.gameCurve !== false && typeof GAME_SPECTRUM !== 'undefined' && GAME_SPECTRUM[cgame().id];
+  const sp = spec ? (() => { const q = spec.map(([f, db]) => [x(f), y(Math.max(-range, Math.min(range, (10 + db * 0.5) * range / 12)))]);
+    return `<path d="M${q[0][0].toFixed(1)},${y(-range)} ${q.map(([a, b]) => `L${a.toFixed(1)},${b.toFixed(1)}`).join(' ')} L${q[q.length - 1][0].toFixed(1)},${y(-range)} Z" fill="#8b5cf6" fill-opacity=".22" stroke="#a78bfa" stroke-opacity=".6" stroke-width="1"/>`; })() : '';
+  return `<svg class="curve" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:#15181c;border-radius:10px;margin:8px 0" role="img" aria-label="EQ">${gl}${xl}${sp}<path d="${d}" fill="none" stroke="#d6dae0" stroke-width="1.5"/>${dots}</svg>`;
 }
 function eqViewHtml(bands, range, key) {
   const curve = st.eqCurve !== false;
   return `<div class="seg" style="margin:8px 0 2px"><button data-eqview="0" aria-pressed="${!curve}">${T('Regler', 'Sliders')}</button><button data-eqview="1" aria-pressed="${curve}">${T('Kurve wie am PC', 'Curve like on PC')}</button></div>
-    ${curve ? curveHtml(bands, range) + `<p class="small">${T('So sieht es in SteelSeries GG aus: jeden Punkt nur hoch/runter auf die Zahl ziehen. Von links: 31 Hz bis 16 kHz.', 'This is how it looks in SteelSeries GG: drag each point only up/down to the number. From the left: 31 Hz to 16 kHz.')}</p>` : geqHtml(bands, range)}`;
+    ${curve ? curveHtml(bands, range) + (typeof GAME_SPECTRUM !== 'undefined' && GAME_SPECTRUM[cgame().id] ? `<label class="small" style="display:flex;gap:8px;align-items:center;margin:2px 0 6px"><input type="checkbox" id="gameCurve" ${st.gameCurve !== false ? 'checked' : ''}> ${T('Spiel-Sound zeigen (lila = gemessener MW4-Sound)', 'Show game audio (purple = measured MW4 sound)')}</label>` : '') + `<p class="small">${T('So sieht es in SteelSeries GG aus: jeden Punkt nur hoch/runter auf die Zahl ziehen. Von links: 31 Hz bis 16 kHz.', 'This is how it looks in SteelSeries GG: drag each point only up/down to the number. From the left: 31 Hz to 16 kHz.')}</p>` : geqHtml(bands, range)}`;
 }
 
 // ---------- Checklisten ----------
@@ -100,16 +105,17 @@ function renderStart() {
   const p = prof();
   return `
   <h4>${T('Spiel', 'Game')}</h4>
-  <select class="sel" id="game">${CGAMES().map(g => `<option value="${g.id}" ${g.id === cgame().id ? 'selected' : ''}>${esc(L(g, 'name'))}</option>`).join('')}<option disabled>${T('GTA 6 – kommt (ab 19.11.2026)', 'GTA 6 – coming (from Nov 19, 2026)')}</option></select>
-  <p class="hint">${cgame().audio === 'own' ? T('Dieses Spiel macht eigenen 3D-Sound – CAO stellt die Konsole passend ein.', 'This game does its own 3D sound – CAO sets up the console to match.') : T('Das Spiel liefert echtes 7.1 – die Konsole macht daraus Raumklang.', 'The game delivers true 7.1 – the console turns it into surround.')}</p>
+  <select class="sel" id="game">${CGAMES().map(g => `<option value="${g.id}" ${g.id === cgame().id ? 'selected' : ''}>${esc(L(g, 'name'))}</option>`).join('')}</select>
+  <p class="hint">${cgame().audio === 'own' ? T('Dieses Spiel macht eigenen 3D-Sound – CAO stellt die Konsole passend ein.', 'This game does its own 3D sound – CAO sets up the console to match.') : T('Das Spiel liefert echtes 7.1. Konsolen-3D-Audio bleibt aus – Stereo reicht, Richtung und Schritte holt der EQ heraus.', 'The game delivers true 7.1. Keep console 3D audio off – stereo is enough, the EQ brings out direction and footsteps.')}</p>
   <h4>${T('Konsole', 'Console')}</h4>
   <div class="seg"><button data-plat="ps" aria-pressed="${st.plat === 'ps'}">PlayStation 5</button><button data-plat="xbox" aria-pressed="${st.plat === 'xbox'}">Xbox Series X|S</button></div>
   <h4>${T('Kopfhörer', 'Headphones')}</h4>
   <select class="sel" id="dev">${brands.map(b => `<optgroup label="${esc(b)}">${devs.filter(x => val(x.brand) === b).map(x => `<option value="${x.id}" ${x.id === d.id ? 'selected' : ''}>${esc(val(x.name))}</option>`).join('')}</optgroup>`).join('')}</select>
   <p class="hint"><span class="tag ${kindTag[0]}">${kindTag[1]}</span> ${d.where ? esc(val(d.where)) : T('Einstellen an Konsole und im Spiel', 'Set up on console and in game')}</p>
   <h4>${T('Sound-Profil', 'Sound profile')}</h4>
-  ${(() => { const pf = profilesFor(cgame().id), opt = x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(L(x, 'name'))} – ${esc(L(x, 'short') || '')}</option>`;
+  ${(() => { const pf = profilesFor(cgame().id), opt = x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${x.latest ? '★ ' : ''}${esc(L(x, 'name'))} – ${esc(L(x, 'short') || '')}</option>`;
     return `<select class="sel" id="prof">${(pf.own.length ? pf.own : pf.other.filter(x => !x.hidden)).map(opt).join('')}</select>`; })()}
+  ${p.latest ? `<p class="hint"><span class="tag ok">★ ${T('Neueste · Nov 2026', 'Newest · Nov 2026')}</span> ${T('Auf den aktuellen Spiel-Sound abgestimmt.', 'Tuned to the current game audio.')}</p>` : ''}
   ${p.variant ? `<label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="variant" ${st.variant ? 'checked' : ''}> ${esc(L(p, 'variantLabel') || p.variant.label)}</label>` : ''}
   <button class="btn" data-go="audio">${T('Weiter zu Audio →', 'Continue to audio →')}</button>
   <p class="hint" style="text-align:center;margin-top:14px">${T('Kein Eingriff ins Spiel · nur Anleitung', 'No game tampering · instructions only')}</p>`;
@@ -122,12 +128,12 @@ function renderAudio() {
     html += `<div class="box"><h5><span class="n">${++n}</span>${esc(val(d.where))} – Equalizer</h5>
       <ol>${val(d.steps).map(s => `<li>${esc(s)}</li>`).join('')}</ol>
       ${geqHtml(deviceBands(d), d.range)}
-      <p class="small">${T('Profil', 'Profile')} <b style="color:#fff">${esc(p.name)}</b> ${esc(corr)} · ${T('angenähert auf die Regler des Geräts, in dB', 'approximated to the device’s sliders, in dB')}</p>
+      <p class="small">${T('Profil', 'Profile')} <b style="color:#fff">${esc(L(p, 'name'))}</b> ${esc(corr)} · ${T('angenähert auf die Regler des Geräts, in dB', 'approximated to the device’s sliders, in dB')}</p>
       ${d.note ? `<div class="note">${esc(val(d.note))}</div>` : ''}</div>`;
   } else if (d.kind === 'app') {
     ensureMeas();
     const corr = meas ? (meas.approx ? T(`+ Kopfhörer-Korrektur (angelehnt an ${meas.name})`, `+ headphone correction (approximated from ${meas.name})`) : T(`+ Kopfhörer-Korrektur (Messung: ${String(meas.by).split(' on ')[0]})`, `+ headphone correction (measured by ${String(meas.by).split(' on ')[0]})`)) : measBusy ? T('Kopfhörer-Messung wird geladen …', 'Loading headphone measurement …') : T('ohne Kopfhörer-Korrektur', 'without headphone correction');
-    const sl = `${geqHtml(deviceBands(d), d.range)}<p class="small">${T('Profil', 'Profile')} <b style="color:#fff">${esc(p.name)}</b> ${esc(corr)} · ${T('in dB', 'in dB')}</p>`;
+    const sl = `${geqHtml(deviceBands(d), d.range)}<p class="small">${T('Profil', 'Profile')} <b style="color:#fff">${esc(L(p, 'name'))}</b> ${esc(corr)} · ${T('in dB', 'in dB')}</p>`;
     if (d.phoneEq) {
       html += `<div class="box"><h5><span class="n">${++n}</span>${esc(val(d.where))} – Equalizer</h5>
         <ol>${val(d.appSteps).map(s => `<li>${esc(s)}</li>`).join('')}</ol>${sl}
@@ -135,7 +141,7 @@ function renderAudio() {
     } else {
       html += `<div class="box"><h5><span class="n">${++n}</span>${T('Eigener Equalizer · einmal am PC eintragen', 'Own equalizer · enter once on PC')}</h5>
         <p class="small" style="margin:-4px 0 8px"><span class="tag ok">${T('✓ im Headset gespeichert · dann in der App wählbar', '✓ stored in the headset · then selectable in the app')}</span></p>${d.note ? `<div class="note">${esc(val(d.note))}</div>` : ''}
-        <ol>${val(d.pcSteps).map(s => `<li>${esc(s)}</li>`).join('')}</ol>${eqViewHtml(deviceBands(d), d.range)}<p class="small">${T('Profil', 'Profile')} <b style="color:#fff">${esc(p.name)}</b> ${esc(corr)} · ${T('in dB', 'in dB')}</p>${d.pcNote ? `<div class="note">${esc(val(d.pcNote))}</div>` : ''}</div>`;
+        <ol>${val(d.pcSteps).map(s => `<li>${esc(s)}</li>`).join('')}</ol>${eqViewHtml(deviceBands(d), d.range)}<p class="small">${T('Profil', 'Profile')} <b style="color:#fff">${esc(L(p, 'name'))}</b> ${esc(corr)} · ${T('in dB', 'in dB')}</p>${d.pcNote ? `<div class="note">${esc(val(d.pcNote))}</div>` : ''}</div>`;
     }
   } else if (d.kind === 'preset') {
     html += `<div class="box"><h5><span class="n">${++n}</span>${esc(val(d.where))}</h5><p style="color:#e8eaed;font-size:14px">${esc(val(d.preset))}</p>${d.note ? `<div class="note">${esc(val(d.note))}</div>` : ''}</div>`;
@@ -143,7 +149,7 @@ function renderAudio() {
     html += `<div class="box"><h5><span class="n">${++n}</span>${esc(devName(d))}</h5><p>${T('An diesem Kopfhörer lässt sich an der Konsole kein Klang einstellen. Das Beste holst du über die Konsole und das Spiel heraus – siehe unten.', 'This headset has no sound settings on console. Get the most out of it via the console and the game – see below.')}</p>
       ${d.note ? `<div class="note">${esc(val(d.note))}</div>` : ''}<div class="note info">${T('Tipp: Mit einem PC und Capture Card bekommst du den vollen EQ von CAO für PC.', 'Tip: with a PC and capture card you get the full EQ from CAO for PC.')}</div></div>`;
   }
-  const own = cgame().audio === 'own', sys = C_SYSTEM[st.plat](own);
+  const own = cgame().audio === 'own', sys = C_SYSTEM[st.plat](own, cgame().audio);
   html += `<div class="box"><h5><span class="n">${++n}</span>${st.plat === 'ps' ? T('PS5 – Einstellungen', 'PS5 – settings') : T('Xbox – Einstellungen', 'Xbox – settings')}</h5>${sys.map(it => li(it, true)).join('')}</div>`;
   html += `<div class="box"><h5><span class="n">${++n}</span>${esc(L(cgame(), 'name'))} – ${T('Einstellungen → Audio', 'Settings → Audio')}</h5>${(GAME_AUDIO[cgame().id] || (() => []))({ pc: false }).map(it => li(it)).join('')}</div>`;
   const tips = L(p, 'tips') || [];
@@ -195,6 +201,7 @@ document.addEventListener('change', e => {
   if (t.id === 'game') { st.game = t.value; const own = profilesFor(cgame().id).own; if (own.length && !own.some(x => x.id === st.prof)) { st.prof = own[0].id; st.variant = false; } }
   else if (t.id === 'dev') { st.dev = t.value; meas = null; measFor = null; }
   else if (t.id === 'prof') { st.prof = t.value; st.variant = false; }
+  else if (t.id === 'gameCurve') { st.gameCurve = t.checked; }
   else if (t.id === 'variant') st.variant = t.checked;
   else return;
   save(); render();
