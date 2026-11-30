@@ -45,6 +45,18 @@ jobs:
           npx capacitor-assets generate --android --iconBackgroundColor '#0f1114' --iconBackgroundColorDark '#0f1114' --splashBackgroundColor '#0f1114' --splashBackgroundColorDark '#0f1114'
           npx cap sync android
 
+      - name: Fester Schlüssel und Versionsnummer
+        working-directory: app-android/android
+        env:
+          CAO_KEYSTORE: ${{ secrets.CAO_KEYSTORE }}
+        run: |
+          # Immer derselbe Schlüssel -> Updates lassen sich über die alte App installieren
+          if [ -n "$CAO_KEYSTORE" ]; then mkdir -p ~/.android && echo "$CAO_KEYSTORE" | base64 -d > ~/.android/debug.keystore; else echo "::warning::Geheimnis CAO_KEYSTORE fehlt – APK bekommt einen Zufallsschlüssel"; fi
+          # Jede neue APK bekommt eine höhere Versionsnummer
+          VER=$(grep -o "VERSION = '[^']*'" ../www/app.js | cut -d"'" -f2)
+          sed -i "s/versionCode [0-9]*/versionCode $((100 + ${{ github.run_number }}))/; s/versionName \"[^\"]*\"/versionName \"$VER\"/" app/build.gradle
+          grep -n "versionCode\|versionName" app/build.gradle
+
       - name: APK bauen
         working-directory: app-android/android
         run: |
