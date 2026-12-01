@@ -2,7 +2,7 @@
 /* CAO Konsole – Handy-App für PS5- und Xbox-Spieler ohne PC */
 (function () {
 'use strict';
-const VERSION = '1.2.3';
+const VERSION = '1.2.4';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const val = x => typeof x === 'function' ? x() : x;
@@ -83,9 +83,23 @@ function curveHtml(bands, range) {
   return `<svg class="curve" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:#15181c;border-radius:10px;margin:8px 0" role="img" aria-label="EQ">${gl}${xl}${sp}<path d="${d}" fill="none" stroke="#d6dae0" stroke-width="1.5"/>${dots}</svg>`;
 }
 function eqViewHtml(bands, range, key) {
-  const curve = st.eqCurve !== false;
-  return `<div class="seg" style="margin:8px 0 2px"><button data-eqview="0" aria-pressed="${!curve}">${T('Regler', 'Sliders')}</button><button data-eqview="1" aria-pressed="${curve}">${T('Kurve wie am PC', 'Curve like on PC')}</button></div>
-    ${curve ? curveHtml(bands, range) + (typeof GAME_SPECTRUM !== 'undefined' && GAME_SPECTRUM[cgame().id] ? `<label class="small" style="display:flex;gap:8px;align-items:center;margin:2px 0 6px"><input type="checkbox" id="gameCurve" ${st.gameCurve !== false ? 'checked' : ''}> ${T('Spiel-Sound zeigen (lila = gemessener MW4-Sound)', 'Show game audio (purple = measured MW4 sound)')}</label>` : '') + `<p class="small">${T('So sieht es in SteelSeries GG aus: jeden Punkt nur hoch/runter auf die Zahl ziehen. Von links: 31 Hz bis 16 kHz.', 'This is how it looks in SteelSeries GG: drag each point only up/down to the number. From the left: 31 Hz to 16 kHz.')}</p>` : geqHtml(bands, range)}`;
+  const v = st.eqView !== undefined ? st.eqView : (st.eqCurve === false ? 0 : 1);
+  const seg = `<div class="seg" style="margin:8px 0 2px;grid-template-columns:repeat(3,1fr)"><button data-eqview="0" aria-pressed="${v === 0}">${T('Regler', 'Sliders')}</button><button data-eqview="1" aria-pressed="${v === 1}">${T('Kurve', 'Curve')}</button><button data-eqview="2" aria-pressed="${v === 2}">${T('Voller EQ', 'Full EQ')}</button></div>`;
+  if (v === 2) return seg + fullEqHtml();
+  return seg + (v === 1 ? curveHtml(bands, range) + (typeof GAME_SPECTRUM !== 'undefined' && GAME_SPECTRUM[cgame().id] ? `<label class="small" style="display:flex;gap:8px;align-items:center;margin:2px 0 6px"><input type="checkbox" id="gameCurve" ${st.gameCurve !== false ? 'checked' : ''}> ${T('Spiel-Sound zeigen (lila = gemessener MW4-Sound)', 'Show game audio (purple = measured MW4 sound)')}</label>` : '') + `<p class="small">${T('Feste Punkte (31 Hz bis 16 kHz): jeden Punkt nur hoch/runter auf die Zahl ziehen. Kannst du in GG Typ, Frequenz und Q ändern? Dann nimm „Voller EQ“.', 'Fixed points (31 Hz to 16 kHz): drag each point only up/down to the number. Can you change type, frequency and Q in GG? Then use “Full EQ”.')}</p>` : geqHtml(bands, range));
+}
+// Volles Profil mit Typ, Frequenz, Gain und Q – für GG mit vollem (parametrischem) EQ
+function fullEqHtml() {
+  const p = prof(), pts = finalPoints(p, null);
+  const num = x => (CAO_LANG === 'en' ? String(x) : String(x).replace('.', ','));
+  const fq = f => f >= 1000 ? `${num(+(f / 1000).toFixed(2))} kHz` : `${num(f)} Hz`;
+  const gn = (t, g) => ['highpass', 'lowpass', 'notch'].includes(t) ? '–' : (g > 0 ? '+' : g < 0 ? '−' : '') + num(Math.abs(g)) + ' dB';
+  const rows = pts.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(TYPES[x.type] || x.type)}</td><td>${fq(+x.f)}</td><td>${gn(x.type, +x.g)}</td><td>${num(x.q)}</td></tr>`).join('');
+  return `<table class="feq" style="width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0">
+    <thead><tr style="color:#9aa1a9;text-align:left"><th>#</th><th>${T('Typ', 'Type')}</th><th>${T('Frequenz', 'Frequency')}</th><th>Gain</th><th>Q</th></tr></thead>
+    <tbody style="color:#e8eaed">${rows}</tbody></table>
+    <style>.feq td,.feq th{padding:6px 4px;border-bottom:1px solid #23272d}</style>
+    <p class="small">${T('Nur wenn GG bei deinem Headset pro Punkt Typ, Frequenz und Q anbietet: alle 10 Punkte genau so eintragen. Das ist das komplette Profil wie am PC in Sonar – am genauesten. Die Sonar-Regler (Bass/Stimme/Höhen) gibt es in GG nicht, die einfach weglassen.', 'Only if GG lets you set type, frequency and Q per point for your headset: enter all 10 points exactly like this. This is the full profile, same as Sonar on PC – the most accurate. GG has no Sonar sliders (bass/voice/treble), just skip them.')}</p>`;
 }
 
 // ---------- Checklisten ----------
@@ -141,7 +155,7 @@ function renderAudio() {
     } else {
       html += `<div class="box"><h5><span class="n">${++n}</span>${T('Eigener Equalizer · einmal am PC eintragen', 'Own equalizer · enter once on PC')}</h5>
         <p class="small" style="margin:-4px 0 8px"><span class="tag ok">${T('✓ im Headset gespeichert · dann in der App wählbar', '✓ stored in the headset · then selectable in the app')}</span></p>${d.note ? `<div class="note">${esc(val(d.note))}</div>` : ''}
-        <ol>${val(d.pcSteps).map(s => `<li>${esc(s)}</li>`).join('')}</ol>${eqViewHtml(deviceBands(d), d.range)}<p class="small">${T('Profil', 'Profile')} <b style="color:#fff">${esc(L(p, 'name'))}</b> ${esc(corr)} · ${T('in dB', 'in dB')}</p>${d.pcNote ? `<div class="note">${esc(val(d.pcNote))}</div>` : ''}</div>`;
+        <ol>${val(d.pcSteps).map(s => `<li>${esc(s)}</li>`).join('')}</ol>${eqViewHtml(deviceBands(d), d.range)}<p class="small">${T('Profil', 'Profile')} <b style="color:#fff">${esc(L(p, 'name'))}</b> ${st.eqView === 2 ? T('· Original-Profil, ohne Kopfhörer-Korrektur (alle 10 Punkte belegt)', '· original profile, without headphone correction (all 10 points in use)') : esc(corr) + ' · ' + T('in dB', 'in dB')}</p>${d.pcNote ? `<div class="note">${esc(val(d.pcNote))}</div>` : ''}</div>`;
     }
   } else if (d.kind === 'preset') {
     html += `<div class="box"><h5><span class="n">${++n}</span>${esc(val(d.where))}</h5><p style="color:#e8eaed;font-size:14px">${esc(val(d.preset))}</p>${d.note ? `<div class="note">${esc(val(d.note))}</div>` : ''}</div>`;
@@ -190,7 +204,7 @@ document.addEventListener('click', e => {
   if (b.dataset.tab) return go(b.dataset.tab);
   if (b.dataset.go) return go(b.dataset.go);
   if (b.dataset.plat) { st.plat = b.dataset.plat; if (!dev() || dev().id !== st.dev) st.dev = dev().id; meas = null; measFor = null; save(); return render(); }
-  if (b.dataset.eqview) { st.eqCurve = b.dataset.eqview === '1'; save(); return render(); }
+  if (b.dataset.eqview) { st.eqView = +b.dataset.eqview; save(); return render(); }
   if (b.dataset.ck) { const k = dk(b.dataset.ck); if (st.done[k]) delete st.done[k]; else st.done[k] = 1; save(); return render(); }
   if (b.id === 'langBtn') { CAO_LANG = CAO_LANG === 'en' ? 'de' : 'en'; try { localStorage.setItem('cao-lang', CAO_LANG); } catch {} return render(); }
   if (b.id === 'resetChecks') { Object.keys(st.done).forEach(k => { if (k.startsWith(`${cgame().id}|${st.plat}|v-`)) delete st.done[k]; }); save(); render(); return toast(T('Zurückgesetzt.', 'Reset.')); }
