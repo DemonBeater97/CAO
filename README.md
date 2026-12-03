@@ -7,6 +7,7 @@
 | | Für wen | Download |
 |---|---|---|
 | **CAO für PC** | PC-Spieler · PS5/Xbox über Capture Card | [CAO-Setup.exe](https://github.com/DemonBeater97/CAO/releases/latest/download/CAO-Setup.exe) |
+| **CAO Portable** | PC-Spieler ohne Installation (z. B. USB-Stick) | [CAO-Portable.exe](https://github.com/DemonBeater97/CAO/releases/latest/download/CAO-Portable.exe) |
 | **CAO Konsole · Android** | PS5- und Xbox-Spieler ohne PC | [CAO-Konsole.apk](https://github.com/DemonBeater97/CAO/releases/latest/download/CAO-Konsole.apk) oder [im Browser](https://demonbeater97.github.io/CAO/konsole/) |
 | **CAO Konsole · iPhone** | PS5- und Xbox-Spieler ohne PC | [im Browser öffnen](https://demonbeater97.github.io/CAO/konsole/) → Teilen → „Zum Home-Bildschirm“ |
 

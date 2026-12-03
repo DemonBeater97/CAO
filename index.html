@@ -106,7 +106,7 @@ footer .r{margin-left:auto}
       <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
       <h3>CAO <span data-de="für PC" data-en="for PC">für PC</span></h3><p class="for" data-de="Nur Windows 10/11 (kein Mac) · für PC-Spieler und PS5/Xbox über Capture Card" data-en="Windows 10/11 only (no Mac) · for PC players and PS5/Xbox via capture card">Nur Windows 10/11 (kein Mac) · für PC-Spieler und PS5/Xbox über Capture Card</p>
       <ul><li data-de="Stellt Sound automatisch ein (Equalizer APO) oder zeigt Werte für SteelSeries Sonar" data-en="Sets up sound automatically (Equalizer APO) or shows values for SteelSeries Sonar">Stellt Sound automatisch ein (Equalizer APO) oder zeigt Werte für SteelSeries Sonar</li><li data-de="Sonar: Werte einmal eintragen und als Voreinstellung speichern – automatischer Wechsel je Spiel nur mit Equalizer APO" data-en="Sonar: enter the values once and save them as a preset – automatic switching per game only with Equalizer APO">Sonar: Werte einmal eintragen und als Voreinstellung speichern – automatischer Wechsel je Spiel nur mit Equalizer APO</li><li data-de="Eigener Raumklang, Schnellprofile, Game Optimizer" data-en="Own surround, quick profiles, Game Optimizer">Eigener Raumklang, Schnellprofile, Game Optimizer</li></ul>
-      <div class="btns"><a class="btn" id="dlPc" href="#">↓ <span data-de="Für Windows herunterladen" data-en="Download for Windows">Für Windows herunterladen</span></a><span class="mini" data-de="ca. 80 MB · Windows warnt evtl. – „Weitere Informationen“ → „Trotzdem ausführen“" data-en="approx. 80 MB · Windows may warn – “More info” → “Run anyway”">ca. 80 MB · Windows warnt evtl. – „Weitere Informationen“ → „Trotzdem ausführen“</span></div></div>
+      <div class="btns"><a class="btn" id="dlPc" href="#">↓ <span data-de="Für Windows herunterladen" data-en="Download for Windows">Für Windows herunterladen</span></a><a class="btn2" id="dlPort" href="#" data-de="Portable Version (ohne Installation)" data-en="Portable version (no installation)">Portable Version (ohne Installation)</a><span class="mini" data-de="ca. 80 MB · Windows warnt evtl. – „Weitere Informationen“ → „Trotzdem ausführen“" data-en="approx. 80 MB · Windows may warn – “More info” → “Run anyway”">ca. 80 MB · Windows warnt evtl. – „Weitere Informationen“ → „Trotzdem ausführen“</span></div></div>
     <div class="card dlc" data-plat="android"><span class="rb" data-de="Für dein Gerät" data-en="For your device">Für dein Gerät</span>
       <div class="ic"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></div>
       <h3 data-de="CAO Konsole · Android" data-en="CAO Console · Android">CAO Konsole · Android</h3><p class="for" data-de="Fürs Handy · für PS5- und Xbox-Spieler ohne PC" data-en="For your phone · for PS5 and Xbox players without a PC">Fürs Handy · für PS5- und Xbox-Spieler ohne PC</p>
@@ -143,7 +143,7 @@ footer .r{margin-left:auto}
 <section id="video"><div class="wrap">
   <h2 class="sec" data-de="Videos – alles in ein paar Minuten" data-en="Videos – everything in a few minutes">Videos – alles in ein paar Minuten</h2>
   <p class="sub" data-de="Zeigt alle Funktionen. Mit Stimme und Untertiteln." data-en="Shows every feature. With voice and captions.">Zeigt alle Funktionen. Mit Stimme und Untertiteln.</p>
-  <div class="vtabs" role="group"><button data-vid="pc" aria-pressed="true" data-de="CAO für PC" data-en="CAO for PC">CAO für PC</button><button data-vid="ko" aria-pressed="false" data-de="CAO Konsole (PS5 / Xbox)" data-en="CAO Console (PS5 / Xbox)">CAO Konsole (PS5 / Xbox)</button><span class="vq" role="group" aria-label="Qualität"><button data-q="1080" aria-pressed="true">1080p</button><button data-q="720" aria-pressed="false">720p</button></span></div>
+  <div class="vtabs" role="group"><button data-vid="pc" aria-pressed="true" data-de="CAO für PC" data-en="CAO for PC">CAO für PC</button><button data-vid="ko" aria-pressed="false" data-de="CAO Konsole (PS5 / Xbox)" data-en="CAO Console (PS5 / Xbox)">CAO Konsole (PS5 / Xbox)</button><button data-vid="po" aria-pressed="false" data-de="CAO Portable" data-en="CAO Portable">CAO Portable</button><span class="vq" role="group" aria-label="Qualität"><button data-q="1080" aria-pressed="true">1080p</button><button data-q="720" aria-pressed="false">720p</button></span></div>
   <div class="video"><video id="vid" controls preload="none" playsinline poster="media/poster-pc-de.jpg" src="media/cao-pc-de.mp4"></video></div>
 </div></section>
 
@@ -177,6 +177,7 @@ footer .r{margin-left:auto}
 const GH_USER = 'DemonBeater97', GH_REPO = 'CAO';
 const REL = `https://github.com/${GH_USER}/${GH_REPO}/releases/latest/download/`;
 document.getElementById('dlPc').href = REL + 'CAO-Setup.exe';
+document.getElementById('dlPort').href = REL + 'CAO-Portable.exe';
 document.getElementById('dlApk').href = REL + 'CAO-Konsole.apk';
 
 // ---- Gerät erkennen ----
