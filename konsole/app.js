@@ -2,7 +2,7 @@
 /* CAO Konsole – Handy-App für PS5- und Xbox-Spieler ohne PC */
 (function () {
 'use strict';
-const VERSION = '1.2.4';
+const VERSION = '1.2.5';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const val = x => typeof x === 'function' ? x() : x;
@@ -82,8 +82,10 @@ function curveHtml(bands, range) {
     return `<path d="M${q[0][0].toFixed(1)},${y(-range)} ${q.map(([a, b]) => `L${a.toFixed(1)},${b.toFixed(1)}`).join(' ')} L${q[q.length - 1][0].toFixed(1)},${y(-range)} Z" fill="#8b5cf6" fill-opacity=".22" stroke="#a78bfa" stroke-opacity=".6" stroke-width="1"/>`; })() : '';
   return `<svg class="curve" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:#15181c;border-radius:10px;margin:8px 0" role="img" aria-label="EQ">${gl}${xl}${sp}<path d="${d}" fill="none" stroke="#d6dae0" stroke-width="1.5"/>${dots}</svg>`;
 }
+// Standard seit 1.2.5: „Voller EQ“ – GG kann bei den meisten Arctis Typ/Frequenz/Q pro Punkt
+const eqV = () => st.eqView !== undefined ? st.eqView : 2;
 function eqViewHtml(bands, range, key) {
-  const v = st.eqView !== undefined ? st.eqView : (st.eqCurve === false ? 0 : 1);
+  const v = eqV();
   const seg = `<div class="seg" style="margin:8px 0 2px;grid-template-columns:repeat(3,1fr)"><button data-eqview="0" aria-pressed="${v === 0}">${T('Regler', 'Sliders')}</button><button data-eqview="1" aria-pressed="${v === 1}">${T('Kurve', 'Curve')}</button><button data-eqview="2" aria-pressed="${v === 2}">${T('Voller EQ', 'Full EQ')}</button></div>`;
   if (v === 2) return seg + fullEqHtml();
   return seg + (v === 1 ? curveHtml(bands, range) + (typeof GAME_SPECTRUM !== 'undefined' && GAME_SPECTRUM[cgame().id] ? `<label class="small" style="display:flex;gap:8px;align-items:center;margin:2px 0 6px"><input type="checkbox" id="gameCurve" ${st.gameCurve !== false ? 'checked' : ''}> ${T('Spiel-Sound zeigen (lila = gemessener MW4-Sound)', 'Show game audio (purple = measured MW4 sound)')}</label>` : '') + `<p class="small">${T('Feste Punkte (31 Hz bis 16 kHz): jeden Punkt nur hoch/runter auf die Zahl ziehen. Kannst du in GG Typ, Frequenz und Q ändern? Dann nimm „Voller EQ“.', 'Fixed points (31 Hz to 16 kHz): drag each point only up/down to the number. Can you change type, frequency and Q in GG? Then use “Full EQ”.')}</p>` : geqHtml(bands, range));
@@ -155,7 +157,7 @@ function renderAudio() {
     } else {
       html += `<div class="box"><h5><span class="n">${++n}</span>${T('Eigener Equalizer · einmal am PC eintragen', 'Own equalizer · enter once on PC')}</h5>
         <p class="small" style="margin:-4px 0 8px"><span class="tag ok">${T('✓ im Headset gespeichert · dann in der App wählbar', '✓ stored in the headset · then selectable in the app')}</span></p>${d.note ? `<div class="note">${esc(val(d.note))}</div>` : ''}
-        <ol>${val(d.pcSteps).map(s => `<li>${esc(s)}</li>`).join('')}</ol>${eqViewHtml(deviceBands(d), d.range)}<p class="small">${T('Profil', 'Profile')} <b style="color:#fff">${esc(L(p, 'name'))}</b> ${st.eqView === 2 ? T('· Original-Profil, ohne Kopfhörer-Korrektur (alle 10 Punkte belegt)', '· original profile, without headphone correction (all 10 points in use)') : esc(corr) + ' · ' + T('in dB', 'in dB')}</p>${d.pcNote ? `<div class="note">${esc(val(d.pcNote))}</div>` : ''}</div>`;
+        <ol>${val(d.pcSteps).map(s => `<li>${esc(s)}</li>`).join('')}</ol>${eqViewHtml(deviceBands(d), d.range)}<p class="small">${T('Profil', 'Profile')} <b style="color:#fff">${esc(L(p, 'name'))}</b> ${eqV() === 2 ? T('· Original-Profil, ohne Kopfhörer-Korrektur (alle 10 Punkte belegt)', '· original profile, without headphone correction (all 10 points in use)') : esc(corr) + ' · ' + T('in dB', 'in dB')}</p>${d.pcNote ? `<div class="note">${esc(val(d.pcNote))}</div>` : ''}</div>`;
     }
   } else if (d.kind === 'preset') {
     html += `<div class="box"><h5><span class="n">${++n}</span>${esc(val(d.where))}</h5><p style="color:#e8eaed;font-size:14px">${esc(val(d.preset))}</p>${d.note ? `<div class="note">${esc(val(d.note))}</div>` : ''}</div>`;
