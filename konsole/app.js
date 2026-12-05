@@ -2,7 +2,7 @@
 /* CAO Konsole – Handy-App für PS5- und Xbox-Spieler ohne PC */
 (function () {
 'use strict';
-const VERSION = '1.2.5';
+const VERSION = '1.2.6';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const val = x => typeof x === 'function' ? x() : x;
@@ -92,16 +92,19 @@ function eqViewHtml(bands, range, key) {
 }
 // Volles Profil mit Typ, Frequenz, Gain und Q – für GG mit vollem (parametrischem) EQ
 function fullEqHtml() {
-  const p = prof(), pts = finalPoints(p, null);
+  // Freie Plätze (bis 10) mit der Kopfhörer-Korrektur füllen – wie Sonar am PC
+  const p = prof(), hp = meas ? { measured: { filters: meas.filters }, useMeasured: true } : null;
+  const rd = x => x.src === 'messung' ? { ...x, f: Math.round(+x.f / (+x.f >= 1000 ? 100 : 5)) * (+x.f >= 1000 ? 100 : 5), g: Math.round(+x.g * 2) / 2, q: Math.round(+x.q * 10) / 10 } : x;
+  const pts = finalPoints(p, hp, 'sonar').slice(0, 10).map(rd), nc = pts.filter(x => x.src === 'messung').length;
   const num = x => (CAO_LANG === 'en' ? String(x) : String(x).replace('.', ','));
   const fq = f => f >= 1000 ? `${num(+(f / 1000).toFixed(2))} kHz` : `${num(f)} Hz`;
   const gn = (t, g) => ['highpass', 'lowpass', 'notch'].includes(t) ? '–' : (g > 0 ? '+' : g < 0 ? '−' : '') + num(Math.abs(g)) + ' dB';
-  const rows = pts.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(TYPES[x.type] || x.type)}</td><td>${fq(+x.f)}</td><td>${gn(x.type, +x.g)}</td><td>${num(x.q)}</td></tr>`).join('');
+  const rows = pts.map((x, i) => `<tr${x.src === 'messung' ? ' style="color:#64b5d6"' : ''}><td>${i + 1}</td><td>${esc(TYPES[x.type] || x.type)}</td><td>${fq(+x.f)}</td><td>${gn(x.type, +x.g)}</td><td>${num(x.q)}</td></tr>`).join('');
   return `<table class="feq" style="width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0">
     <thead><tr style="color:#9aa1a9;text-align:left"><th>#</th><th>${T('Typ', 'Type')}</th><th>${T('Frequenz', 'Frequency')}</th><th>Gain</th><th>Q</th></tr></thead>
     <tbody style="color:#e8eaed">${rows}</tbody></table>
     <style>.feq td,.feq th{padding:6px 4px;border-bottom:1px solid #23272d}</style>
-    <p class="small">${T('Nur wenn GG bei deinem Headset pro Punkt Typ, Frequenz und Q anbietet: alle 10 Punkte genau so eintragen. Das ist das komplette Profil wie am PC in Sonar – am genauesten. Die Sonar-Regler (Bass/Stimme/Höhen) gibt es in GG nicht, die einfach weglassen.', 'Only if GG lets you set type, frequency and Q per point for your headset: enter all 10 points exactly like this. This is the full profile, same as Sonar on PC – the most accurate. GG has no Sonar sliders (bass/voice/treble), just skip them.')}</p>`;
+    <p class="small">${(nc ? T(`Blau = Korrektur für dein Headset (${nc} Punkte auf freien Plätzen). `, `Blue = correction for your headset (${nc} points in free slots). `) : '') + T(`Nur wenn GG bei deinem Headset pro Punkt Typ, Frequenz und Q anbietet: alle ${pts.length} Punkte genau so eintragen. Das ist das komplette Profil wie am PC in Sonar – am genauesten. Die Sonar-Regler (Bass/Stimme/Höhen) gibt es in GG nicht, die einfach weglassen.`, `Only if GG lets you set type, frequency and Q per point for your headset: enter all ${pts.length} points exactly like this. This is the full profile, same as Sonar on PC – the most accurate. GG has no Sonar sliders (bass/voice/treble), just skip them.`)}</p>`;
 }
 
 // ---------- Checklisten ----------
@@ -157,7 +160,7 @@ function renderAudio() {
     } else {
       html += `<div class="box"><h5><span class="n">${++n}</span>${T('Eigener Equalizer · einmal am PC eintragen', 'Own equalizer · enter once on PC')}</h5>
         <p class="small" style="margin:-4px 0 8px"><span class="tag ok">${T('✓ im Headset gespeichert · dann in der App wählbar', '✓ stored in the headset · then selectable in the app')}</span></p>${d.note ? `<div class="note">${esc(val(d.note))}</div>` : ''}
-        <ol>${val(d.pcSteps).map(s => `<li>${esc(s)}</li>`).join('')}</ol>${eqViewHtml(deviceBands(d), d.range)}<p class="small">${T('Profil', 'Profile')} <b style="color:#fff">${esc(L(p, 'name'))}</b> ${eqV() === 2 ? T('· Original-Profil, ohne Kopfhörer-Korrektur (alle 10 Punkte belegt)', '· original profile, without headphone correction (all 10 points in use)') : esc(corr) + ' · ' + T('in dB', 'in dB')}</p>${d.pcNote ? `<div class="note">${esc(val(d.pcNote))}</div>` : ''}</div>`;
+        <ol>${val(d.pcSteps).map(s => `<li>${esc(s)}</li>`).join('')}</ol>${eqViewHtml(deviceBands(d), d.range)}<p class="small">${T('Profil', 'Profile')} <b style="color:#fff">${esc(L(p, 'name'))}</b> ${eqV() === 2 ? (p.points.length >= 10 || !meas ? T('· Original-Profil, ohne Kopfhörer-Korrektur (alle 10 Punkte belegt)', '· original profile, without headphone correction (all 10 points in use)').replace(p.points.length >= 10 ? '§' : / \(.*\)/, '') : esc(corr) + T(' · auf den freien Plätzen', ' · in the free slots')) : esc(corr) + ' · ' + T('in dB', 'in dB')}</p>${d.pcNote ? `<div class="note">${esc(val(d.pcNote))}</div>` : ''}</div>`;
     }
   } else if (d.kind === 'preset') {
     html += `<div class="box"><h5><span class="n">${++n}</span>${esc(val(d.where))}</h5><p style="color:#e8eaed;font-size:14px">${esc(val(d.preset))}</p>${d.note ? `<div class="note">${esc(val(d.note))}</div>` : ''}</div>`;
