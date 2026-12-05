@@ -55,8 +55,13 @@ jobs:
         env:
           CAO_KEYSTORE: ${{ secrets.CAO_KEYSTORE }}
         run: |
-          # Immer derselbe Schlüssel -> Updates lassen sich über die alte App installieren
-          if [ -n "$CAO_KEYSTORE" ]; then mkdir -p ~/.android && echo "$CAO_KEYSTORE" | base64 -d > ~/.android/debug.keystore; else echo "::warning::Geheimnis CAO_KEYSTORE fehlt – APK bekommt einen Zufallsschlüssel"; fi
+          # Immer derselbe Schlüssel -> Updates lassen sich über die alte App installieren.
+          # Ohne Schlüssel KEINE APK bauen (sonst Zufallsschlüssel = "App nicht installiert").
+          if [ -z "$CAO_KEYSTORE" ]; then echo "::error::Geheimnis CAO_KEYSTORE fehlt"; exit 1; fi
+          echo "$CAO_KEYSTORE" | base64 -d > app/cao.keystore
+          # Schlüssel fest im Projekt eintragen (nicht auf ~/.android verlassen)
+          printf '\nandroid { signingConfigs { debug { storeFile file("cao.keystore"); storePassword "android"; keyAlias "androiddebugkey"; keyPassword "android" } } }\n' >> app/build.gradle
+          keytool -list -v -keystore app/cao.keystore -storepass android | grep SHA256
           # Interne Nummer aus der App-Version: 1.2.5 -> 10205. Gleiche Version = gleiche Nummer,
           # neuere Version = höhere Nummer. So meldet Android nie "App nicht installiert" wegen der Reihenfolge.
           VER=$(grep -o "VERSION = '[^']*'" ../www/app.js | cut -d"'" -f2)
@@ -71,6 +76,10 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../../CAO-Konsole.apk
+          # Prüfen: APK muss mit dem festen Schlüssel unterschrieben sein
+          SIGNER=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner
+          $SIGNER verify --print-certs ../../CAO-Konsole.apk | tee /tmp/cert.txt
+          grep -qi "9175ead89560c9cfe6e6f4a50baf48d1aa6a9c386ec4ee8eacffb35431f255f4" /tmp/cert.txt || { echo "::error::APK hat NICHT den festen Schlüssel"; exit 1; }
 
       - name: APK als Download bei "Actions" ablegen
         uses: actions/upload-artifact@v4
