@@ -50,3 +50,26 @@ select.sel:focus{outline:none;border-color:var(--acc)}
 a{color:#ff9a62}
 .small{font-size:12px;color:var(--mut)}
 .reset{background:transparent;border:1px solid var(--line2);border-radius:10px;padding:8px 12px;color:#cfd3d8;cursor:pointer;font-size:13px}
+/* v1.3.0: Spiel-Kacheln, Teilen */
+.gtiles{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.gtiles::-webkit-scrollbar{display:none}
+.gt{position:relative;flex:none;width:96px;height:128px;border-radius:12px;overflow:hidden;border:2px solid var(--line);background:var(--panel2);padding:0;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.gt.on{border-color:var(--acc);box-shadow:0 0 0 3px #ff7a1a40}
+.gt img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.gt .tn{position:absolute;left:0;right:0;bottom:0;padding:20px 7px 6px;font-weight:700;font-size:12px;text-align:left;color:#fff;background:linear-gradient(transparent,#000d);text-shadow:0 1px 3px #000}
+.gt.txt{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px}.gt .tt{font-weight:700;font-size:13px;line-height:1.25;word-break:break-word}
+.gt.add{border-style:dashed;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--mut);font-size:12.5px}.gt.add b{font-size:32px;font-weight:400;color:var(--acc);line-height:1}
+#sheet .sov{position:fixed;inset:0;background:#000a;z-index:40}
+#sheet .sh{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:88vh;overflow:auto;background:#181b20;border-top:1px solid var(--line2);border-radius:22px 22px 0 0;padding:10px 18px calc(22px + var(--safe-b));max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:10px;animation:shup .18s ease-out}
+@keyframes shup{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+#sheet .grab{width:44px;height:5px;border-radius:3px;background:#3a3f47;margin:2px auto 4px}
+#sheet .shh{margin:0;font-size:17px;color:#fff}#sheet .shh small{color:var(--mut);font-weight:400;font-size:12px}
+#sheet .shrow{display:flex;gap:14px;align-items:flex-start}#sheet .gt.prev{width:84px;height:112px;cursor:default}
+#sheet .lab{display:block;font-size:12px;color:var(--mut);margin:4px 0}
+#sheet .inp{width:100%;background:#0f1114;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;color:#fff}
+#sheet .opt2{width:100%;display:flex;justify-content:space-between;align-items:center;background:#22262c;border:0;border-radius:12px;padding:12px 14px;color:#e8eaed;font-size:15px;cursor:pointer;text-align:left}
+#sheet .opt2.row{cursor:default}#sheet .mini{background:#2e333a;border:0;border-radius:8px;width:38px;height:32px;margin-left:6px;color:#fff;cursor:pointer}#sheet .mini:disabled{opacity:.35}
+#sheet textarea.code{width:100%;min-height:90px;background:#0f1114;border:1px solid var(--line2);border-radius:12px;color:#ffb27a;font:12px ui-monospace,Consolas,monospace;padding:10px;word-break:break-all;resize:vertical}
+#sheet .chk{font-size:13.5px;color:#cfd3d8;margin-top:4px}#sheet .chk.ok{color:var(--ok)}#sheet .chk.off{color:#ffb27a;font-weight:700}#sheet .chk.new{color:#ff9a62}
+#sheet .btn{margin-top:4px}#sheet .btn.sec{background:#22262c;color:#e8eaed}#sheet .btn.danger{background:#5a1d1d;color:#ffb3b3}
+#sheet .btn:disabled{opacity:.4}

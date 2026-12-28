@@ -2,7 +2,7 @@
 /* CAO Konsole – Handy-App für PS5- und Xbox-Spieler ohne PC */
 (function () {
 'use strict';
-const VERSION = '1.2.6';
+const VERSION = '1.3.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const val = x => typeof x === 'function' ? x() : x;
@@ -16,8 +16,101 @@ function toast(m, ms = 3000) { const t = $('#toast'); t.innerHTML = m; t.classLi
 const dev = () => C_DEVICES.find(d => d.id === st.dev && d.plat.includes(st.plat)) || C_DEVICES.find(d => d.plat.includes(st.plat));
 const CGAMES = () => GAMES.filter(g => g.plat && g.plat.includes(st.plat));
 const cgame = () => CGAMES().find(g => g.id === st.game) || CGAMES()[0];
-const prof = () => { const own = profilesFor(cgame().id).own; return own.find(p => p.id === st.prof) || own[0] || PROFILES.find(p => p.id === st.prof) || PROFILES[0]; };
+const prof = () => { const own = profilesFor(cgame().id).own, sh = sharedProfiles(); return own.find(p => p.id === st.prof) || sh.find(p => p.id === st.prof) || own[0] || sh[0] || PROFILES.find(p => p.id === st.prof) || PROFILES[0]; };
 const devName = d => `${val(d.brand)} ${val(d.name)}`.replace(/^(Andere|Other) /, '');
+
+// ---------- v1.3.0: Spiel-Kacheln, eigene Spiele, Profile teilen ----------
+const TILE_NAME = { mw4: 'MW4', dmz: 'DMZ', warzone: 'Warzone', bo7: 'Black Ops 7', bf6: 'Battlefield 6', r6: 'Rainbow Six', arc: 'ARC Raiders', wardogs: 'WARDOGS', valorant: 'Valorant', cs2: 'CS2', gta6: 'GTA 6', story: ['Story / Filme', 'Story / Movies'] };
+const BUILTIN_IMG = new Set(Object.keys(TILE_NAME));
+st.gv = Object.assign({ mode: 'both', names: {}, img: {}, order: [] }, st.gv || {});
+['names', 'img'].forEach(k => { if (!st.gv[k] || typeof st.gv[k] !== 'object') st.gv[k] = {}; });
+if (!Array.isArray(st.gv.order)) st.gv.order = [];
+if (!Array.isArray(st.customGames)) st.customGames = [];
+if (!Array.isArray(st.shared)) st.shared = [];
+const customGameObj = c => ({ id: c.id, name: c.name, audio: ['71', 'own', 'stereo'].includes(c.audio) ? c.audio : 'own', plat: ['ps', 'xbox'], custom: true });
+st.customGames.forEach(c => { if (c && c.id && !GAMES.some(g => g.id === c.id)) GAMES.push(customGameObj(c)); });
+const tileNameDefault = g => { const t = TILE_NAME[g.id]; return t ? (Array.isArray(t) ? T(t[0], t[1]) : t) : L(g, 'name'); };
+const tileName = g => st.gv.names[g.id] || tileNameDefault(g);
+function tileImg(g) { const v = st.gv.img[g.id]; if (v === 'none') return null; if (typeof v === 'string' && v.startsWith('data:image/')) return v; return BUILTIN_IMG.has(g.id) ? `games/${g.id}.jpg` : null; }
+function gamesOrdered() { const list = CGAMES(), ord = st.gv.order.filter(id => list.some(g => g.id === id)); return ord.map(id => list.find(g => g.id === id)).concat(list.filter(g => !ord.includes(g.id))); }
+function moveGame(id, dir) { const all = GAMES.map(g => g.id), ord = st.gv.order.filter(x => all.includes(x)).concat(all.filter(x => !st.gv.order.includes(x))); const vis = gamesOrdered().map(g => g.id), i = vis.indexOf(id), j = i + dir; if (i < 0 || j < 0 || j >= vis.length) return; const a = ord.indexOf(vis[i]), b = ord.indexOf(vis[j]); [ord[a], ord[b]] = [ord[b], ord[a]]; st.gv.order = ord; save(); }
+function setGame(id) { st.game = id; const own = profilesFor(cgame().id).own, sh = sharedProfiles(); if (!own.some(x => x.id === st.prof) && !sh.some(x => x.id === st.prof)) { st.prof = own.length ? own[0].id : (sh[0] ? sh[0].id : st.prof); st.variant = false; } save(); render(); }
+function tilesHtml() {
+  const mode = st.gv.mode, cur = cgame().id;
+  return `<div class="gtiles">${gamesOrdered().map(g => { const img = mode === 'text' ? null : tileImg(g), nm = esc(tileName(g));
+    return `<button class="gt ${img ? '' : 'txt'} ${g.id === cur ? 'on' : ''}" data-gtile="${esc(g.id)}" aria-pressed="${g.id === cur}" aria-label="${nm}">${img ? `<img src="${esc(img)}" alt="">${mode === 'both' ? `<span class="tn">${nm}</span>` : ''}` : `<span class="tt">${nm}</span>`}</button>`; }).join('')}
+    <button class="gt add" data-gnew><b>+</b><span>${T('Spiel', 'Game')}</span></button></div>
+    <p class="hint">${T('Antippen = Spiel wählen · gedrückt halten = bearbeiten', 'Tap = pick game · press and hold = edit')}</p>`;
+}
+function newGameId(name) { const base = 'c-' + (name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '').slice(0, 20) || 'spiel'); let id = base, n = 2; while (GAMES.some(g => g.id === id)) id = base + n++; return id; }
+function addCustomGame(name, audio) { name = String(name || '').replace(/[<>\u0000-\u001F]/g, '').trim().slice(0, 30); if (!name) return null; const c = { id: newGameId(name), name, audio: audio || 'own' }; st.customGames.push(c); GAMES.push(customGameObj(c)); save(); return c.id; }
+function findGameByCode(g) { const s = String(g || '').trim().toLowerCase(); if (!s) return null; return GAMES.find(x => x.id === s) || GAMES.find(x => [x.name, x.en && x.en.name, tileName(x), tileNameDefault(x)].filter(Boolean).some(n => String(n).toLowerCase() === s)) || null; }
+function resizeImage(file) { return new Promise((res, rej) => { if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 15e6) return rej(); const url = URL.createObjectURL(file), im = new Image(); im.onload = () => { const W = 300, H = 400, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), s = Math.max(W / im.width, H / im.height), w = im.width * s, h = im.height * s; x.fillStyle = '#111'; x.fillRect(0, 0, W, H); x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.85)); }; im.onerror = () => { URL.revokeObjectURL(url); rej(); }; im.src = url; }); }
+
+function sharedToProfile(s) { return { id: s.id, shared: true, official: !!s.official, by: s.by || '', games: [s.game], name: s.name, short: s.official ? '✔ ' + T('Offiziell von MrMaik240', 'Official by MrMaik240') : T('Community', 'Community') + (s.by ? ' · ' + s.by : ''), points: s.filters.slice(0, 20).map(x => P(x.type, x.f, x.g, x.q, x.on !== false)), sliders: { bass: s.sliders ? s.sliders.bass : 0, voice: s.sliders ? s.sliders.voice : 0, treble: s.sliders ? s.sliders.high : 0 }, tips: [] }; }
+const sharedProfiles = gid => st.shared.filter(s => s.game === (gid || cgame().id)).map(sharedToProfile);
+function shareCodeFor(p, gid) {
+  const lang = CAO_LANG === 'en' ? 'en' : 'de';
+  if (!p.shared && typeof OFFICIAL_CODES !== 'undefined' && OFFICIAL_CODES[p.id + '|' + gid + '|' + lang]) return OFFICIAL_CODES[p.id + '|' + gid + '|' + lang];
+  if (p.shared) { const s = st.shared.find(x => x.id === p.id); if (s && s.code && s.game === gid) return s.code; }
+  const g = GAMES.find(x => x.id === gid);
+  return CAOShare.encode({ name: L(p, 'name'), game: g && !g.custom ? g.id : (g ? g.name : gid), by: p.by && !p.official ? p.by : '', filters: p.points, sliders: { bass: p.sliders.bass, voice: p.sliders.voice, high: p.sliders.treble } });
+}
+let sheet = null;
+function closeSheet() { sheet = null; const s = $('#sheet'); if (s) s.remove(); }
+function openSheet(html) { let s = $('#sheet'); if (!s) { s = document.createElement('div'); s.id = 'sheet'; document.body.appendChild(s); } s.innerHTML = `<div class="sov" data-sclose></div><div class="sh" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`; }
+function renderGameSheet() {
+  const g = sheet.id ? GAMES.find(x => x.id === sheet.id) : null, img = g ? tileImg(g) : null;
+  const vis = gamesOrdered().map(x => x.id), pos = g ? vis.indexOf(g.id) : -1;
+  openSheet(`<h5 class="shh">${g ? T('Spiel bearbeiten', 'Edit game') + ' · <span style="color:#ff9a62">' + esc(tileName(g)) + '</span>' : T('Neues Spiel', 'New game')}${g && !g.custom ? ` <small>${T('(eingebaut)', '(built in)')}</small>` : ''}</h5>
+    ${g ? `<div class="shrow"><div class="gt ${img ? '' : 'txt'} prev">${img ? `<img src="${esc(img)}" alt="">` : `<span class="tt">${esc(tileName(g))}</span>`}</div><div style="flex:1;min-width:0">` : '<div>'}
+    <label class="lab">${T('Angezeigter Name', 'Displayed name')}</label><input class="inp" id="gdName" maxlength="30" value="${esc(sheet.draft != null ? sheet.draft : g ? (st.gv.names[g.id] || (g.custom ? g.name : '')) : '')}" placeholder="${esc(g ? tileNameDefault(g) : T('z. B. Fortnite', 'e.g. Fortnite'))}">
+    ${!g ? `<label class="lab">${T('Raumklang im Spiel', 'In-game surround')}</label><select class="sel" id="gdAudio">${[['own', T('eigener Raumklang (die meisten Spiele)', 'own surround (most games)')], ['71', T('echtes 7.1', 'true 7.1')], ['stereo', T('nur Stereo', 'stereo only')]].map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>` : ''}
+    </div>${g ? '</div>' : ''}
+    ${g ? `<button class="opt2" id="gdImg">${T('Bild ändern', 'Change picture')} <span>›</span></button>${BUILTIN_IMG.has(g.id) && st.gv.img[g.id] ? `<button class="opt2" id="gdImgStd">${T('Standardbild', 'Default picture')}</button>` : ''}${img ? `<button class="opt2" id="gdImgNone">${T('Ohne Bild', 'No picture')}</button>` : ''}
+    <div class="opt2 row">${T('Reihenfolge', 'Order')}<span><button class="mini" id="gdLeft" ${pos <= 0 ? 'disabled' : ''}>◀</button><button class="mini" id="gdRight" ${pos >= vis.length - 1 ? 'disabled' : ''}>▶</button></span></div>
+    <p class="hint">${g.custom ? '' : T('Eingebaute Spiele kann man nicht löschen.', 'Built-in games cannot be deleted.')}</p>
+    ${g.custom ? (sheet.del ? `<button class="btn danger" id="gdDelYes">${T('Ja, Spiel löschen', 'Yes, delete game')}</button>` : `<button class="reset" id="gdDel">${T('Spiel löschen …', 'Delete game …')}</button>`) : ''}` : ''}
+    <button class="btn" id="gdSave">${g ? T('Fertig', 'Done') : T('Spiel anlegen', 'Create game')}</button>
+    <input type="file" id="gdFile" accept="image/png,image/jpeg,image/webp" hidden>`);
+}
+function renderPasteSheet() {
+  const r = sheet.res, en = CAO_LANG === 'en';
+  let prev = `<p class="hint">${T('Füge hier einen CAO-Code ein (beginnt mit „CAO1.“). CAO prüft ihn sofort.', 'Paste a CAO code here (starts with “CAO1.”). CAO checks it right away.')}</p>`;
+  if (r && !r.ok) prev = `<div class="note">✗ ${esc(CAOShare.message(r.errors[0], en))}</div>`;
+  if (r && r.ok) { const p = r.profile, g = findGameByCode(p.game);
+    prev = `<div class="box" style="margin:8px 0"><b>${esc(p.name)}</b><div class="small">${esc(g ? tileName(g) : p.game)} · ${p.filters.length} ${T('Punkte', 'points')}${p.by ? ' · ' + T('von', 'by') + ' ' + esc(p.by) : ''}</div>
+      <div class="chk ok">✓ ${T('Code vollständig, Prüfsumme stimmt', 'Code complete, checksum OK')}</div><div class="chk ok">✓ ${T(`Alle ${p.filters.length} Werte im erlaubten Bereich`, `All ${p.filters.length} values in the allowed range`)}</div>
+      ${r.official ? `<div class="chk off">✔ ${T('Offiziell von MrMaik240 – Signatur geprüft', 'Official by MrMaik240 – signature checked')}</div>` : `<div class="chk">● ${T('Community-Profil (keine Signatur)', 'Community profile (no signature)')}</div>`}
+      ${g ? '' : `<div class="chk new">+ ${T(`Neues Spiel „${esc(p.game)}“ wird angelegt`, `New game “${esc(p.game)}” will be created`)}</div>`}</div>`; }
+  openSheet(`<h5 class="shh">${T('Profil einfügen', 'Paste profile')}</h5><textarea class="code" id="sdCode" spellcheck="false" placeholder="CAO1.…">${esc(sheet.txt || '')}</textarea><div id="sdPrev">${prev}</div>
+    <button class="btn" id="sdOk" ${r && r.ok ? '' : 'disabled'}>${T('Übernehmen', 'Apply')}</button><p class="hint">${T('Codes enthalten nur EQ-Werte – kein Programm.', 'Codes only contain EQ values – no program.')}</p>`);
+}
+function pasteCheck() { const t = (sheet.txt || '').trim(); sheet.res = t ? CAOShare.decode(t) : null; }
+function applyPaste() {
+  pasteCheck(); const r = sheet.res; if (!r || !r.ok) return;
+  const code = sheet.txt.replace(/\s+/g, ''), dup = st.shared.find(s => s.code === code), g = findGameByCode(r.profile.game);
+  if (dup) { closeSheet(); st.game = dup.game; st.prof = dup.id; save(); render(); return toast(T('Profil war schon da – ausgewählt.', 'Profile was already there – selected.')); }
+  const gid = g ? g.id : addCustomGame(r.profile.game, 'own'), id = 'sh:' + Date.now().toString(36), p = r.profile;
+  st.shared.push({ id, code, name: p.name, game: gid, by: p.by, official: r.official, filters: p.filters, sliders: p.sliders, added: Date.now() });
+  closeSheet(); st.game = gid; st.prof = id; st.variant = false; save(); render();
+  toast(`✓ <b>${esc(p.name)}</b> ${T('eingefügt', 'added')}${g ? '' : ' · ' + T('neues Spiel', 'new game') + ' <b>' + esc(p.game) + '</b>'}.`);
+}
+async function shareProfile() {
+  const p = prof(); let code; try { code = shareCodeFor(p, cgame().id); } catch (x) { return toast('✗ ' + esc(x.message)); }
+  let ok = false; try { await navigator.clipboard.writeText(code); ok = true; } catch {}
+  openSheet(`<h5 class="shh">${T('Profil teilen', 'Share profile')} · <span style="color:#ff9a62">${esc(L(p, 'name'))}</span></h5>
+    <p class="hint">${ok ? '✓ ' + T('Code kopiert – jetzt im Discord oder in WhatsApp einfügen.', 'Code copied – now paste it on Discord or WhatsApp.') : T('Code markieren und kopieren:', 'Select and copy the code:')}</p>
+    <textarea class="code" id="cdCode" readonly>${esc(code)}</textarea>
+    ${navigator.share ? `<button class="btn" id="cdShare">${T('Teilen über …', 'Share via …')}</button>` : ''}<button class="btn sec" id="cdCopy">${T('Kopieren', 'Copy')}</button>`);
+  sheet = { kind: 'code', code };
+}
+let lpT = null, lpFired = false;
+document.addEventListener('pointerdown', e => { const t = e.target.closest('[data-gtile]'); if (!t) return; lpFired = false; clearTimeout(lpT); lpT = setTimeout(() => { lpFired = true; if (navigator.vibrate) try { navigator.vibrate(20); } catch {} sheet = { kind: 'game', id: t.dataset.gtile }; renderGameSheet(); }, 550); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => document.addEventListener(ev, () => clearTimeout(lpT)));
+document.addEventListener('contextmenu', e => { if (e.target.closest('[data-gtile]')) e.preventDefault(); });
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'sdCode' && sheet) { sheet.txt = t.value; pasteCheck(); const pos = t.selectionStart; renderPasteSheet(); const n = $('#sdCode'); n.focus(); n.setSelectionRange(pos, pos); } if (t.id === 'gdName' && sheet) sheet.draft = t.value; });
+
 
 // ---------- Kopfhörer-Messung (AutoEQ) ----------
 const MEAS_KEY = 'cao-konsole-meas';
@@ -124,7 +217,7 @@ function renderStart() {
   const p = prof();
   return `
   <h4>${T('Spiel', 'Game')}</h4>
-  <select class="sel" id="game">${CGAMES().map(g => `<option value="${g.id}" ${g.id === cgame().id ? 'selected' : ''}>${esc(L(g, 'name'))}</option>`).join('')}</select>
+  ${tilesHtml()}
   <p class="hint">${cgame().audio === 'own' ? T('Dieses Spiel macht eigenen 3D-Sound – CAO stellt die Konsole passend ein.', 'This game does its own 3D sound – CAO sets up the console to match.') : T('Das Spiel liefert echtes 7.1. Konsolen-3D-Audio bleibt aus – Stereo reicht, Richtung und Schritte holt der EQ heraus.', 'The game delivers true 7.1. Keep console 3D audio off – stereo is enough, the EQ brings out direction and footsteps.')}</p>
   <h4>${T('Konsole', 'Console')}</h4>
   <div class="seg"><button data-plat="ps" aria-pressed="${st.plat === 'ps'}">PlayStation 5</button><button data-plat="xbox" aria-pressed="${st.plat === 'xbox'}">Xbox Series X|S</button></div>
@@ -133,7 +226,10 @@ function renderStart() {
   <p class="hint"><span class="tag ${kindTag[0]}">${kindTag[1]}</span> ${d.where ? esc(val(d.where)) : T('Einstellen an Konsole und im Spiel', 'Set up on console and in game')}</p>
   <h4>${T('Sound-Profil', 'Sound profile')}</h4>
   ${(() => { const pf = profilesFor(cgame().id), opt = x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${x.latest ? '★ ' : ''}${esc(L(x, 'name'))} – ${esc(L(x, 'short') || '')}</option>`;
-    return `<select class="sel" id="prof">${(pf.own.length ? pf.own : pf.other.filter(x => !x.hidden)).map(opt).join('')}</select>`; })()}
+    const sh = sharedProfiles(), base = pf.own.length ? pf.own : (sh.length ? [] : pf.other.filter(x => !x.hidden));
+    return `<select class="sel" id="prof">${base.map(opt).join('')}${sh.length ? `<optgroup label="${T('Eingefügte Profile', 'Pasted profiles')}">${sh.map(opt).join('')}</optgroup>` : ''}</select>
+    ${p.shared ? `<p class="hint"><span class="tag ${p.official ? 'ok' : 'ap'}">${esc(p.short)}</span> <button class="reset" id="pDel" style="margin:0 0 0 8px;padding:2px 8px">${T('Löschen', 'Delete')}</button></p>` : ''}
+    <div class="seg" style="margin-top:10px"><button id="pShare">⤴ ${T('Profil teilen', 'Share profile')}</button><button id="pPaste">＋ ${T('Profil einfügen', 'Paste profile')}</button></div>`; })()}
   ${p.latest ? `<p class="hint"><span class="tag ok">★ ${T('Neueste · Nov 2026', 'Newest · Nov 2026')}</span> ${T('Auf den aktuellen Spiel-Sound abgestimmt.', 'Tuned to the current game audio.')}</p>` : ''}
   ${p.variant ? `<label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="variant" ${st.variant ? 'checked' : ''}> ${esc(L(p, 'variantLabel') || p.variant.label)}</label>` : ''}
   <button class="btn" data-go="audio">${T('Weiter zu Audio →', 'Continue to audio →')}</button>
@@ -184,6 +280,9 @@ function renderGfx() {
 }
 function renderInfo() {
   return `<div class="box"><h5>${T('Was ist CAO Konsole?', 'What is CAO Console?')}</h5><p style="color:#cfd3d8">${T('Für PS5- und Xbox-Spieler ohne PC: CAO zeigt dir, was du an deinem Headset, an der Konsole und im Spiel einstellst – mit den Sound-Profilen und Kopfhörer-Messdaten aus CAO für PC.', 'For PS5 and Xbox players without a PC: CAO shows you what to set on your headset, console and in game – using the sound profiles and headphone measurements from CAO for PC.')}</p></div>
+  <div class="box"><h5>${T('Spiel-Kacheln', 'Game tiles')}</h5><div class="seg">${[['both', T('Bild + Name', 'Picture + name')], ['img', T('Nur Bild', 'Picture only')], ['text', T('Nur Text', 'Text only')]].map(([v, n]) => `<button data-gvmode="${v}" aria-pressed="${st.gv.mode === v}">${n}</button>`).join('')}</div>
+    <p class="small">${T('So geht’s: Unter „Start“ stehen deine Spiele. Antippen wählt das Spiel, gedrückt halten öffnet „Spiel bearbeiten“ (Name, Bild, Reihenfolge). Mit „+ Spiel“ legst du ein eigenes Spiel an. Eigene Bilder: JPG oder PNG, am besten Hochformat 3:4.', 'How it works: under “Start” you find your games. Tap picks the game, press and hold opens “Edit game” (name, picture, order). “+ Game” adds your own game. Own pictures: JPG or PNG, ideally portrait 3:4.')}</p>
+    <button class="reset" id="gvReset">${T('Namen, Bilder & Reihenfolge zurücksetzen', 'Reset names, pictures & order')}</button></div>
   <div class="box"><h5>${T('Sicher', 'Safe')}</h5><p style="color:#cfd3d8">${T('Die App verändert nichts an Konsole oder Spiel – sie ist nur eine Anleitung. Kein Eingriff, kein Anti-Cheat-Risiko.', 'The app changes nothing on your console or game – it’s just a guide. No tampering, no anti-cheat risk.')}</p></div>
   <div class="box"><h5>${T('Spielst du auch am PC?', 'Also playing on PC?')}</h5><p style="color:#cfd3d8">${T('CAO für PC stellt den Sound automatisch ein – auch für PS5/Xbox über Capture Card.', 'CAO for PC sets up the sound automatically – also for PS5/Xbox via capture card.')}</p><a href="https://demonbeater97.github.io/CAO/#download">${T('Zur Download-Seite →', 'To the download page →')}</a></div>
   <div class="box"><h5>${T('Quellen', 'Sources')}</h5><p class="small">${T('Kopfhörer-Messdaten: AutoEQ (MIT-Lizenz). Konsolen-Menüs: PlayStation-Support, Xbox-Support, Herstellerangaben. Spiel-Empfehlungen: Stand Oktober 2026.', 'Headphone measurements: AutoEQ (MIT licence). Console menus: PlayStation support, Xbox support, manufacturer info. Game recommendations: as of October 2026.')}</p>
@@ -197,15 +296,39 @@ function render() {
   $('#langBtn').textContent = CAO_LANG.toUpperCase();
   document.querySelectorAll('[data-de]').forEach(e => { e.textContent = CAO_LANG === 'en' ? e.dataset.en : e.dataset.de; });
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === st.tab));
-  const d = dev(), g = { name: L(cgame(), 'name') };
+  const d = dev(), g = { name: st.gv.names[cgame().id] || L(cgame(), 'name') };
   const head = { start: [T('CAO Konsole', 'CAO Console'), 'Competitive Audio Optimizer'], audio: [T('Audio', 'Audio'), `${g.name.replace('Call of Duty: ', '')} · ${st.plat === 'ps' ? 'PS5' : 'Xbox'} · ${devName(d)}`], gfx: [T('Grafik', 'Graphics'), `${g.name.replace('Call of Duty: ', '')} · ${st.plat === 'ps' ? 'PS5' : 'Xbox'}`], info: ['Info', T('CAO Konsole v', 'CAO Console v') + VERSION] }[st.tab];
   $('#hdT').textContent = head[0]; $('#hdS').textContent = head[1];
   $('#main').innerHTML = ({ start: renderStart, audio: renderAudio, gfx: renderGfx, info: renderInfo })[st.tab]();
 }
 function go(tab) { st.tab = tab; save(); render(); window.scrollTo(0, 0); }
 
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
+  if (e.target.closest('[data-sclose]')) return closeSheet();
   const b = e.target.closest('button, .li'); if (!b) return;
+  if (b.dataset.gtile) { if (lpFired) { lpFired = false; return; } return setGame(b.dataset.gtile); }
+  if (b.dataset.gnew !== undefined) { sheet = { kind: 'game', id: null }; return renderGameSheet(); }
+  if (b.dataset.gvmode) { st.gv.mode = b.dataset.gvmode; save(); return render(); }
+  if (b.id === 'gvReset') { st.gv.names = {}; st.gv.img = {}; st.gv.order = []; save(); render(); return toast(T('✓ Zurückgesetzt.', '✓ Reset.')); }
+  if (b.id === 'gdImg') return $('#gdFile') && $('#gdFile').click();
+  if (b.id === 'gdImgStd' && sheet) { delete st.gv.img[sheet.id]; save(); renderGameSheet(); return render(); }
+  if (b.id === 'gdImgNone' && sheet) { st.gv.img[sheet.id] = 'none'; save(); renderGameSheet(); return render(); }
+  if ((b.id === 'gdLeft' || b.id === 'gdRight') && sheet) { moveGame(sheet.id, b.id === 'gdLeft' ? -1 : 1); renderGameSheet(); return render(); }
+  if (b.id === 'gdDel' && sheet) { sheet.del = true; return renderGameSheet(); }
+  if (b.id === 'gdDelYes' && sheet) { const id = sheet.id; st.customGames = st.customGames.filter(c => c.id !== id); const i = GAMES.findIndex(g => g.id === id); if (i >= 0) GAMES.splice(i, 1); st.shared = st.shared.filter(x => x.game !== id); delete st.gv.names[id]; delete st.gv.img[id]; closeSheet(); if (st.game === id) st.game = CGAMES()[0].id; save(); return setGame(st.game); }
+  if (b.id === 'gdSave' && sheet) {
+    const nm = ($('#gdName') ? $('#gdName').value : '').replace(/[<>\u0000-\u001F]/g, '').trim().slice(0, 30);
+    if (sheet.id) { const c = st.customGames.find(x => x.id === sheet.id); if (c && nm) { c.name = nm; const g = GAMES.find(x => x.id === c.id); if (g) g.name = nm; } else if (nm) st.gv.names[sheet.id] = nm; else delete st.gv.names[sheet.id]; save(); closeSheet(); return render(); }
+    if (!nm) return toast(T('Bitte einen Namen eingeben.', 'Please enter a name.'));
+    if (findGameByCode(nm)) return toast(T('Dieses Spiel gibt es schon.', 'This game already exists.'));
+    const id = addCustomGame(nm, $('#gdAudio') ? $('#gdAudio').value : 'own'); closeSheet(); setGame(id); return toast(`✓ <b>${esc(nm)}</b> ${T('angelegt. Profile kommen über „Profil einfügen“.', 'created. Profiles come via “Paste profile”.')}`, 5000);
+  }
+  if (b.id === 'pShare') return shareProfile();
+  if (b.id === 'pPaste') { sheet = { kind: 'paste', txt: '' }; renderPasteSheet(); setTimeout(() => { const t = $('#sdCode'); t && t.focus(); }, 50); return; }
+  if (b.id === 'sdOk') return applyPaste();
+  if (b.id === 'cdCopy') { const t = $('#cdCode'); try { await navigator.clipboard.writeText(t.value); } catch { t.select(); try { document.execCommand('copy'); } catch {} } return toast(T('✓ Code kopiert.', '✓ Code copied.')); }
+  if (b.id === 'cdShare' && sheet && sheet.code) { try { await navigator.share({ text: sheet.code }); } catch {} return; }
+  if (b.id === 'pDel') { const s = st.shared.find(x => x.id === st.prof); if (!s) return; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = T('Wirklich löschen?', 'Really delete?'); return; } st.shared = st.shared.filter(x => x.id !== s.id); st.prof = ''; save(); setGame(st.game); return toast(`„${esc(s.name)}“ ${T('gelöscht.', 'deleted.')}`); }
   if (b.dataset.tab) return go(b.dataset.tab);
   if (b.dataset.go) return go(b.dataset.go);
   if (b.dataset.plat) { st.plat = b.dataset.plat; if (!dev() || dev().id !== st.dev) st.dev = dev().id; meas = null; measFor = null; save(); return render(); }
@@ -217,6 +340,8 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('li')) { e.preventDefault(); e.target.click(); } });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.id === 'gdFile' && sheet && t.files && t.files[0]) { const id = sheet.id; resizeImage(t.files[0]).then(u => { st.gv.img[id] = u; save(); renderGameSheet(); render(); }).catch(() => toast(T('Bild konnte nicht geladen werden (JPG oder PNG).', 'Picture could not be loaded (JPG or PNG).'))); return; }
+  if (t.id === 'gdAudio') return;
   if (t.id === 'game') { st.game = t.value; const own = profilesFor(cgame().id).own; if (own.length && !own.some(x => x.id === st.prof)) { st.prof = own[0].id; st.variant = false; } }
   else if (t.id === 'dev') { st.dev = t.value; meas = null; measFor = null; }
   else if (t.id === 'prof') { st.prof = t.value; st.variant = false; }
@@ -226,6 +351,8 @@ document.addEventListener('change', e => {
   save(); render();
 });
 
+if (!st.seen130) { st.seen130 = true; save(); setTimeout(() => toast(T('<b>Neu in v1.3.0:</b> Spiele als Bild-Kacheln, eigene Spiele, und Profile teilen & einfügen per Code.', '<b>New in v1.3.0:</b> games as picture tiles, your own games, and share & paste profiles via code.'), 7000), 600); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) closeSheet(); });
 render();
 if (dev().kind === 'geq' || dev().kind === 'app') ensureMeas();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
